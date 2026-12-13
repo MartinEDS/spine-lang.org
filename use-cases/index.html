@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>In Production — Spine</title>
-  <meta name="description" content="What actually runs on Spine today: the self-hosted compiler, 99 verified server TCB kernels, packaged sub-servers, and the spine-software.com ERP platform.">
+  <title>Where Spine Fits — Spine</title>
+  <meta name="description" content="Architectural problems Spine solves for engineering teams, IT architects, and CTOs — and real systems running on Spine today.">
   <link rel="canonical" href="https://spine-lang.org/use-cases/">
   <link rel="stylesheet" href="../css/style.css">
 </head>
@@ -15,9 +15,9 @@
     <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
     <nav>
       <a href="../articles/index.html">Docs</a>
-      <a href="index.html" class="active">In Production</a>
+      <a href="index.html" class="active">Where It Fits</a>
       <a href="../blog/index.html">Blog</a>
-      <a href="../ai.html">AI Notes</a>
+      <a href="../ai.html">AI Engineering</a>
       <a href="../governance/index.html">Governance</a>
       <a href="https://discord.gg/wAAx6GMj">Discord</a>
     </nav>
@@ -27,70 +27,109 @@
 <main>
   <article class="container">
     <header>
-      <h1>What Spine Runs Today</h1>
-      <p class="subtitle">Concrete systems compiled and verified with Spine as of December 2026, rather than hypothetical use-case decks.</p>
+      <h1>Where Spine Fits</h1>
+      <p class="subtitle">The architectural problems Spine is built to solve, how it works in production today, and where a conventional stack is still the better choice.</p>
     </header>
 
-    <h2>1. The Self-Hosting Compiler (<code>dtl-self</code>)</h2>
+    <h2>Architectural Problems Spine Solves</h2>
+
+    <h3>1. Eliminating Schema, Code, Security, and Documentation Drift</h3>
     <p>
-      The Pillar-1 compiler is 28 Spine <code>.model</code> modules covering lexing, parsing,
-      QTT usage checking, type checking, Zig code generation, optimization LP lowering, and proof
-      obligation dispatch (SMT-LIB2, mCRL2, and Lean 4.36.0).
+      Long-lived enterprise systems degrade for one structural reason: every domain rule is encoded
+      independently in SQL migrations, ORM classes, API validators, frontend forms, user manuals,
+      and AI prompts. Within two years, the database enforces one set of rules, the API enforces
+      another, and nobody dares refactor the core tables.
     </p>
     <p>
-      There are <strong>0 handwritten Zig files</strong> in the compiler's import closure.
-      The bootstrap gate verifies an exact byte-for-byte fixed point across generations
-      (<code>Gen3 == Gen4 == committed</code>) and enforces module-boundary rules via a checked
-      extraction manifest.
+      Spine makes typed domain claims the single source of truth. Entities, constraints, cross-table
+      coherence, workflows, row-level security, and statutory retention rules are declared once and
+      projected mechanically into PostgreSQL, native plugins, living documentation, and controlled
+      natural language. When a rule changes, every layer moves together or fails to compile.
     </p>
 
-    <h2>2. Verified Server and WASM Security Kernels</h2>
+    <h3>2. Hard Multi-Tenant Isolation and Protocol Boundaries</h3>
     <p>
-      HTTP request parsing, outbound SSRF filtering, plugin cookie/header confinement, tenant
-      isolation verdicts, catalog execution-mode governance, and sub-server control policies live
-      in 99 <code>tcb/</code> modules and 24 <code>sub_server/</code> modules compiled directly into
-      the runtime binary and <code>spine_client.wasm</code>.
+      Multi-tenant SaaS platforms, multi-entity corporate holdings, and extensible plugin hosts live
+      and die on isolation boundaries: tenant RLS, CSRF checks, SSRF filtering, HTTP framing, and
+      capability ceilings.
+    </p>
+    <p>
+      Spine enforces these boundaries at two levels simultaneously. At the database level, Z3 runs
+      2-trace non-interference checks across schemas and RLS policies before packages activate.
+      At the systems-code level, linear Quantitative Type Theory (<code>{1}</code>), erased proof
+      witnesses (<code>{0}</code>), and inline Lean 4 proofs verify the actual Zig/WASM security
+      kernels that parse HTTP, enforce SSRF policies, and manage database transactions.
+    </p>
+
+    <h3>3. Jurisdiction-Parameterized Regulatory Systems</h3>
+    <p>
+      Financial, payroll, tax, e-commerce, and supply-chain software must satisfy overlapping national
+      and European mandates (retention schedules, tax-box mappings, invoice immutability, statutory
+      fee formulas, approval gates) without turning core codebases into country-specific <code>if</code>-trees.
+    </p>
+    <p>
+      Spine separates country-agnostic domain modules from pluggable jurisdiction packs
+      (such as Netherlands, Belgium, and Germany) that attach statutory rates, tax boxes, clearances,
+      and retention locks through the claim layer. Critical calculations — such as graduated statutory
+      fees, tax surcharges, and multi-currency ledger conversions — compile from a closed
+      <strong>Compositional Claim Engine IR</strong> into PostgreSQL functions backed by Lean 4
+      arithmetic and DML legality proofs.
+    </p>
+
+    <h3>4. Composable Isolated Sub-Servers</h3>
+    <p>
+      Organizations often need strong isolation between legal subsidiaries, customer sandboxes, or
+      staged canary upgrades without operating separate infrastructure stacks for each. A Spine server
+      profile packages into an Ed25519-signed bundle (<code>.spine-server.json</code>) that mounts
+      inside a host Spine server with isolated databases, content-addressed WORM storage, attenuated
+      plugin capabilities, linear canary swap/rollback protocols, and cryptographically preserved
+      statutory retention holds across exports.
+    </p>
+
+    <h3>5. AI Agents Operating Safely Over Complex Domains</h3>
+    <p>
+      Connecting an LLM to a traditional enterprise system means either handing it fragile system
+      prompts that hallucinate table rules or exposing raw write APIs. Because Spine projects 100%
+      of active business rules into structured controlled natural language — and enforces human-only
+      approvals (<code>HumanApprovalLoB</code>) and explicit GDPR data-subject pseudonymization
+      (<code>DataSubjectLoB</code>) in verified native code — smaller, inexpensive models can draft
+      valid operational proposals while hard security invariants remain mathematically non-bypassable.
+    </p>
+
+    <h2>Running in Production Today</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>System</th>
+          <th>Scale &amp; Properties</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Self-Hosting Compiler (<code>dtl-self</code>)</td>
+          <td>28 Spine modules compiling themselves to an exact byte-for-byte fixed point with 0 handwritten Zig files in the compiler closure.</td>
+        </tr>
+        <tr>
+          <td>Verified Runtime &amp; WASM Security Kernels</td>
+          <td>99 compiled Spine TCB kernels and 24 sub-server policy modules (HTTP framing, SSRF, cookies/headers, auth, tenant isolation, catalog enforcement) with 2,500+ strict Lean 4.36.0 proofs on executing code.</td>
+        </tr>
+        <tr>
+          <td><a href="https://spine-software.com">spine-software.com</a> ERP Platform</td>
+          <td>117 claim-bearing packages (72 business domains, 572 operational entities, 100% PostgreSQL RLS, 40 zero-raw-SQL Engine IR packages, 14 Lean-verified calculation suites) running with zero Python and zero interpreter in production.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>When Not to Use Spine</h2>
+    <p>
+      Spine optimizes for correctness, long-term evolvability, and verifiable boundaries — not for
+      every software category. A conventional stack is usually better if you are building:
     </p>
     <ul>
-      <li><strong>Zero-allocation hot paths:</strong> TCB security kernels stay inside the stack/slice subset (no heap allocator calls), making them leak-free, thread-safe, and directly compilable to <code>wasm32-freestanding</code>.</li>
-      <li><strong>Arena-scoped allocating kernels:</strong> Larger planners and compilers expose a thread-local <code>_dtl_setAlloc</code> hook so each HTTP request executes in a bounded arena.</li>
-      <li><strong>Zero-shadow proofs:</strong> Lean 4.36.0 checks 2,500+ theorems directly against the exact definitions emitted to Zig (for example: rejecting duplicate <code>Content-Length</code> headers and <code>Transfer-Encoding</code> against request smuggling, blocking cloud metadata IPv4/IPv6 ranges in SSRF checks, and preventing AI agents from bypassing human-only transitions).</li>
-    </ul>
-
-    <h2>3. Packaged Spine Sub-Servers</h2>
-    <p>
-      A Spine server profile can be packaged as an Ed25519-signed bundle (<code>.spine-server.json</code>)
-      and mounted inside a host Spine server with isolated databases, content-addressed WORM storage,
-      per-instance plugin caches, and parent-attenuated capability ceilings.
-    </p>
-    <p>
-      Canary upgrades and rollbacks use linear QTT process/slot handles (<code>{1 liveSlot}</code>,
-      <code>{1 canary}</code>) and mCRL2 liveness models, while statutory retention holds are sealed
-      into signed export bundles so legal archive locks cannot be weakened across transfers.
-    </p>
-
-    <h2>4. Multi-Tenant ERP Platform (<a href="https://spine-software.com">spine-software.com</a>)</h2>
-    <p>
-      The primary real-world stress test of Spine is a commercial ERP platform for Dutch and European
-      manufacturing and SMBs. Across 117 claim-bearing packages (72 business-domain packages, 572
-      operational entities), declarative claims generate PostgreSQL schemas, row-level security
-      policies (100% tenant-scoped across operational entities), triggers, statutory retention locks
-      (Netherlands, Belgium, Germany), controlled natural language descriptions (100% live rule
-      coverage), UI artifacts, and living documentation.
-    </p>
-    <p>
-      Forty packages execute database-local procedural logic through a closed, zero-raw-SQL
-      Compositional Claim Engine IR (with 14 Lean-verified calculation suites covering areas such as
-      general-ledger FX conversion, Dutch WKR tax surcharges, and WIK collection fee brackets).
-      Production containers run zero Python and zero embedded interpreter.
-    </p>
-
-    <h2>Where Spine Is Not a Good Fit</h2>
-    <ul>
-      <li><strong>General-purpose scripting and glue:</strong> Writing a 50-line CLI script is faster in Python, shell, or Go.</li>
-      <li><strong>Ecosystem-heavy applications:</strong> Spine does not yet ship a public package registry full of third-party libraries; integrating arbitrary SaaS SDKs means writing C/Zig FFI shims.</li>
-      <li><strong>Stable 1.0 API commitments:</strong> Surface syntax and compiler internals are still evolving rapidly as we prepare the standalone <code>spine-compiler</code> extraction.</li>
-      <li><strong>Browser-first interactive frontends:</strong> Spine compiles pure policy kernels to WASM, not full DOM component frameworks.</li>
+      <li><strong>Short-lived scripts or glue code:</strong> Python, Go, or shell will get you there faster.</li>
+      <li><strong>SDK-heavy integrations:</strong> Spine does not yet have a large public third-party library ecosystem; wrapping external SaaS SDKs requires C/Zig FFI shims.</li>
+      <li><strong>Rich browser-first SPAs:</strong> Spine compiles pure validation/policy kernels to <code>wasm32-freestanding</code>, not interactive DOM component frameworks.</li>
+      <li><strong>Projects requiring a frozen 1.0 language spec today:</strong> Syntax and standard library APIs are actively refined as we prepare the standalone <code>spine-compiler</code> release.</li>
     </ul>
 
   </article>

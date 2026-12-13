@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Architecture: Three Pillars and Three Tiers — Spine</title>
-  <meta name="description" content="How Spine separates the self-hosted Pillar-1 FLP compiler, compiled runtime and TCB kernels, Pillar-3 declarative claim artifacts, DB manager, and verification coordinator.">
+  <title>System Architecture — Spine</title>
+  <meta name="description" content="How Spine separates compiled systems code, declarative domain claims, a minimal Zig OS/FFI substrate, schema lifecycle management, and packaged sub-servers.">
   <link rel="canonical" href="https://spine-lang.org/articles/architecture.html">
   <link rel="stylesheet" href="../css/style.css">
 </head>
@@ -15,9 +15,9 @@
     <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
     <nav>
       <a href="index.html" class="active">Docs</a>
-      <a href="../use-cases/index.html">In Production</a>
+      <a href="../use-cases/index.html">Where It Fits</a>
       <a href="../blog/index.html">Blog</a>
-      <a href="../ai.html">AI Notes</a>
+      <a href="../ai.html">AI Engineering</a>
       <a href="../governance/index.html">Governance</a>
       <a href="https://discord.gg/wAAx6GMj">Discord</a>
     </nav>
@@ -27,114 +27,111 @@
 <main>
   <article class="container">
     <header>
-      <h1>Three Pillars, Three Tiers, and Two Active Tools</h1>
-      <div class="meta">Docs 2/4 · System Architecture</div>
-      <p class="subtitle">Why we stopped trying to compile every modeling construct through one monolithic engine.</p>
+      <h1>System Architecture</h1>
+      <div class="meta">Docs 2/4 · Compiled Core, Claims, and Runtime Boundaries</div>
+      <p class="subtitle">How Spine keeps the compiler small, the Trusted Computing Base minimal, and domain artifacts composable.</p>
     </header>
 
     <p>
-      Early prototypes tried to put functional code, database schemas, workflows, spatial regions,
-      simulations, and proof runners into a single monolithic compiler and interpreter. In May 2026
-      we reframed the architecture around strict boundaries, and by December 2026 we retired the
-      legacy graph interpreter completely.
+      Many modeling platforms collapse because they push every concern — functional programming,
+      database migrations, workflows, UI, and theorem proving — into one monolithic engine or
+      runtime interpreter. Spine draws explicit architectural boundaries between <strong>compiled
+      systems code</strong>, <strong>declarative domain artifacts</strong>, and a <strong>minimal
+      native OS/FFI runtime</strong>.
     </p>
 
-    <h2>The Three Tiers</h2>
+    <h2>Two Execution Planes, Zero Embedded Interpreter</h2>
     <table>
       <thead>
         <tr>
-          <th>Tier</th>
+          <th>Layer</th>
           <th>What Lives Here</th>
-          <th>How It Executes</th>
+          <th>How It Runs</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>Tier 1 — Compiled FLP</td>
-          <td><code>data</code>, <code>enum</code>, <code>record</code>, functions, pattern matching, type classes, QTT, <code>TRefine</code>, inline Lean 4 theorems</td>
-          <td>Compiled directly to native Zig (or WASM) by Pillar 1 (<code>dtl-self</code>)</td>
+          <td>Compiled Core</td>
+          <td><code>data</code>, <code>enum</code>, <code>record</code>, functions, pattern matching, type classes, QTT (<code>{0}</code>/<code>{1}</code>/<code>{?}</code>), Z3 refinements, inline Lean 4 theorems</td>
+          <td>Compiled to native Zig (x86_64/arm64) or <code>wasm32-freestanding</code> by the self-hosted compiler (<code>dtl-self</code>)</td>
         </tr>
         <tr>
-          <td>Tier 2 — Runtime Policies &amp; Plugins</td>
-          <td>HTTP/worker/plugin handlers, TCB security kernels, sub-server control plane</td>
-          <td>Compiled native Zig + Pillar-1 ABI v9 <code>.so</code> plugins + verified Spine TCB kernels. Legacy UMC interpreter deleted (<code>-21.9K</code> Zig LOC).</td>
+          <td>Runtime Kernels &amp; Native Plugins</td>
+          <td>HTTP/worker/plugin handlers, security policies (framing, SSRF, auth, headers, tenant verdicts), sub-server control plane</td>
+          <td>Statically linked verified Spine kernels + native ABI v9 <code>.so</code> plugins. Production ships with zero embedded interpreter and zero Python.</td>
         </tr>
         <tr>
-          <td>Tier 3 — Declarative Artifacts</td>
-          <td>Domain claims, lifecycles, workflows, Claim Engine IR, access paths, UI, design tokens, optimization plans, deployment topology, algebra/effect/scenario suites</td>
-          <td>Never interpreted at runtime; projected and verified at build/fit time into PostgreSQL DDL, functions, binary catalogs (<code>catalog.bin</code>), and solver obligations</td>
+          <td>Declarative Claim Layer</td>
+          <td>Domain entities, invariants, lifecycles, workflows, closed SQL Engine IR, physical indexes, UI, design tokens, optimization plans, deployment enclaves, effect/algebra/scenario suites</td>
+          <td>Projected and formally verified at build and package activation time into PostgreSQL DDL/functions, binary catalogs (<code>catalog.bin</code>), documentation, and solver obligations</td>
         </tr>
       </tbody>
     </table>
 
-    <h2>The Three Pillars and Two Tools</h2>
+    <h2>Modular Separation (Three Pillars &amp; Two Tools)</h2>
+    <p>
+      To keep the open-source compiler independently extractable and prevent circular dependencies,
+      the toolchain is divided into three pillars and two active operational tools that communicate
+      through immutable release manifests rather than cross-cutting imports:
+    </p>
     <table>
       <thead>
         <tr>
-          <th>Bed</th>
+          <th>Component</th>
           <th>Responsibility</th>
-          <th>Boundary Rule</th>
+          <th>Hard Invariant</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>Pillar 1 — FLP Compiler</td>
-          <td>28 self-hosted <code>.model</code> modules compiling Tier-1 FLP to Zig and emitting SMT-LIB2 / mCRL2 / Lean 4 obligations</td>
-          <td>Zero handwritten Zig in closure; never imports application, runtime, or domain packages; exact <code>Gen3 == Gen4</code> fixed point</td>
+          <td>Compiler (<code>dtl-self</code>)</td>
+          <td>28 self-hosted Spine modules compiling functional code to Zig and emitting SMT-LIB2, mCRL2, and Lean 4 obligations</td>
+          <td>Zero handwritten Zig in the compiler closure; exact byte-for-byte self-hosting fixed point; zero imports from runtime or business packages</td>
         </tr>
         <tr>
-          <td>Pillar 2 — Native Runtime</td>
+          <td>Native Runtime</td>
           <td>Thin Zig OS/network/FFI substrate (<code>libpq</code>, <code>libz3</code>, <code>libhighs</code>, <code>dlopen</code>, WORM storage, actor scheduler) hosting compiled Spine kernels and ABI v9 plugins</td>
-          <td>Zero embedded interpreter; zero Python; monotonic TCB budget ratchet prevents policy logic from creeping back into handwritten Zig</td>
+          <td>Zero embedded interpreter; zero Python; monotonic TCB budget ratchet keeps policy logic in verified Spine rather than handwritten Zig</td>
         </tr>
         <tr>
-          <td>Pillar 3 — Package Manager</td>
-          <td>Immutable release bundles, package manifests, signed server profiles, and Tier-3 artifact delivery</td>
-          <td>Pillars and tools communicate through immutable manifest/release surfaces rather than cross-bed imports</td>
+          <td>Package Manager</td>
+          <td>Immutable release bundles, package manifests, signed server profiles, and declarative artifact delivery</td>
+          <td>Defines the sole boundary contract between compiler, runtime, DB manager, and verification coordinator</td>
         </tr>
         <tr>
-          <td>Tool A — DB Manager</td>
+          <td>DB Manager</td>
           <td>Schema lifecycle, declarative migration reconciliation, and structural/physical lane separation in PostgreSQL</td>
-          <td>Owns database state transitions; zero handwritten schema DDL</td>
+          <td>Zero handwritten schema DDL; physical indexes verified never to reject what structural claims permit</td>
         </tr>
         <tr>
-          <td>Tool B — Verification Coordinator</td>
-          <td>Standalone cross-package verification dispatch across Z3/Spacer, mCRL2, Lean 4.36.0, HiGHS, and sorted bigraphs</td>
-          <td>Fail-closed: missing solvers, timeouts, or skipped obligations always refuse activation</td>
+          <td>Verification Coordinator</td>
+          <td>Standalone cross-package verification dispatch across Lean 4, Z3/Spacer, mCRL2, HiGHS, and sorted bigraphs</td>
+          <td>Fail-closed: missing solvers, timeouts, or skipped obligations always block activation</td>
         </tr>
       </tbody>
     </table>
 
-    <h2>Why the Legacy Interpreter Was Deleted</h2>
+    <h2>The Trusted Computing Base (TCB) Boundary</h2>
     <p>
-      For a long time, the runtime carried a 16,000-line handwritten Zig graph interpreter
-      (<code>umc/interpreter.zig</code> plus <code>libffi</code> and 12 supporting files) alongside
-      compiled native execution. In practice, every production path moved to compiled Zig and
-      PostgreSQL projection, leaving the interpreter as maintenance weight and a duplicate semantic
-      surface. In December 2026 (commit <code>354455df9</code>), we removed the entire UMC graph
-      interpreter (-21.9K Zig LOC) and <code>libffi</code>, moving CLI commands like
-      <code>dtl run</code> and <code>dtl test</code> onto content-addressed native compilation.
-    </p>
-
-    <h2>The Trusted Computing Base Boundary</h2>
-    <p>
-      A realistic system cannot verify raw POSIX syscalls or C libraries inside a high-level language.
-      Instead, Spine draws a sharp line between the <strong>irreducible Zig substrate</strong>
-      (sockets, epoll/reactor, <code>libpq</code> connection pooling, <code>libz3</code>/<code>libhighs</code>
-      FFI, Argon2id/SHA-256/Ed25519 crypto primitives, filesystem WORM flags, <code>dlopen</code>)
-      and <strong>decision logic</strong> (HTTP framing, SSRF IP classification, cookie/header allowlists,
-      CSRF/auth gates, catalog capability matrices, CNL parsing, derivation compilation, and sub-server
-      isolation rules). That decision logic compiles out of verified <code>.model</code> modules so
-      Lean 4 and Stage-0 QTT govern the actual control paths.
+      Real servers still need POSIX sockets, connection pools, crypto primitives, and dynamic
+      linking. Rather than pretending those don't exist, Spine isolates the <strong>irreducible
+      Zig substrate</strong> (epoll/reactor, <code>libpq</code>, <code>libz3</code>/<code>libhighs</code>
+      FFI, Argon2id/SHA-256/Ed25519 primitives, filesystem WORM immutability flags, <code>dlopen</code>)
+      from <strong>decision logic</strong> (HTTP framing, SSRF IP classification, cookie/header
+      allowlists, CSRF/auth gates, catalog capability matrices, CNL planning, derivation compilation,
+      and sub-server isolation). Decision logic compiles out of verified Spine modules so Lean 4 and
+      Stage-0 QTT govern the actual control paths.
     </p>
 
     <h2>Packaged Sub-Servers (Spine-in-Spine)</h2>
     <p>
-      As a third self-hosting test (after compiler self-hosting and claim-metamodel self-modeling),
-      a Spine server profile can be packaged as an Ed25519-signed bundle (<code>.spine-server.json</code>)
-      and mounted inside a parent Spine server. This forced every implicit singleton — global
-      <code>getenv</code> reads, shared plugin caches, shared cookie realms, single database pool,
-      shared WORM root — out of the request path and under explicit per-instance scope guards.
+      An entire Spine server profile can be packaged as an Ed25519-signed bundle
+      (<code>.spine-server.json</code>) and mounted inside a parent Spine server — useful for
+      legally isolated subsidiaries, disposable customer sandboxes, and zero-downtime canary
+      rollouts. Supporting recursive hosting enforces clean isolation throughout the runtime: zero
+      request-path <code>getenv</code> reads, per-instance DB pools, per-instance plugin caches,
+      parent-attenuated capability ceilings, and cryptographically preserved statutory archive holds
+      across bundle exports.
     </p>
 
     <nav class="post-nav">

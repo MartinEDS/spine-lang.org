@@ -15,9 +15,9 @@
     <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
     <nav>
       <a href="index.html" class="active">Docs</a>
-      <a href="../use-cases/index.html">In Production</a>
+      <a href="../use-cases/index.html">Where It Fits</a>
       <a href="../blog/index.html">Blog</a>
-      <a href="../ai.html">AI Notes</a>
+      <a href="../ai.html">AI Engineering</a>
       <a href="../governance/index.html">Governance</a>
       <a href="https://discord.gg/wAAx6GMj">Discord</a>
     </nav>
@@ -29,14 +29,15 @@
     <header>
       <h1>Zero-Shadow Verification Across Four Stages</h1>
       <div class="meta">Docs 3/4 · Formal Verification</div>
-      <p class="subtitle">Fail-early type encodings, five native solver lanes with zero Java or OCaml, and strict anti-cheat rules.</p>
+      <p class="subtitle">Fail-early compile-time types, five native solver engines with zero Java or OCaml, and mechanical anti-cheat guarantees.</p>
     </header>
 
     <p>
-      Spine organizes verification by failure latency: catch everything possible at Stage 0 in
-      ~50ms, run cross-package algebraic/consistency laws at Stage 1, dispatch semantic and
-      multi-step proofs to native C/C++/Lean solvers at Stage 2, and validate the compiled binaries
-      and generated SQL against live PostgreSQL at Stage 3.
+      Spine organizes verification by failure latency: reject protocol and type bugs in ~50ms at
+      Stage 0, enforce cross-package structural laws at Stage 1, dispatch semantic and multi-step
+      proofs to five native solvers at Stage 2, and validate compiled binaries and generated SQL
+      against live PostgreSQL at Stage 3. Every solver runs directly against the active code and
+      claim graph — never against hand-maintained shadow specs.
     </p>
 
     <h2>The Four Verification Stages</h2>
@@ -74,9 +75,9 @@
 
     <h2>Five Native Verification Engines (Zero Java, Zero OCaml)</h2>
     <p>
-      Earlier designs planned to shell out to Java (TLA+/TLC, PRISM) and OCaml (BigraphER).
-      We replaced all three with focused pure-Spine verifiers compiled to native Zig on top of
-      solvers already linked into the runtime:
+      To keep build and package-activation environments fast, deterministic, and free of JVM or
+      OCaml toolchains, Spine embeds five focused verifiers written in Lean-proved Spine over native
+      C/C++ and Lean solvers:
     </p>
 
     <table>
@@ -129,7 +130,7 @@
     </ol>
 
     <nav class="post-nav">
-      <a href="architecture.html">&larr; Three Pillars &amp; Tiers</a>
+      <a href="architecture.html">&larr; System Architecture</a>
       <a href="claims-and-engines.html">Next: Claims &amp; Engine IR &rarr;</a>
     </nav>
   </article>

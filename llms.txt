@@ -32,14 +32,14 @@
 - Homepage: https://spine-lang.org/
 - Docs index: https://spine-lang.org/articles/
   - Language Tour: https://spine-lang.org/articles/language-tour.html
-  - Architecture (Three Pillars & Tiers): https://spine-lang.org/articles/architecture.html
+  - System Architecture: https://spine-lang.org/articles/architecture.html
   - Zero-Shadow Verification Stack: https://spine-lang.org/articles/verification.html
   - Claims & Compositional Engine IR: https://spine-lang.org/articles/claims-and-engines.html
-- In Production: https://spine-lang.org/use-cases/
+- Where Spine Fits: https://spine-lang.org/use-cases/
 - Blog: https://spine-lang.org/blog/
-  - From Twin Proofs to Proving the Running Server (December 13, 2026): https://spine-lang.org/blog/02-from-twin-proofs-to-proving-the-running-server.html
+  - Closing the Shadow-Model Gap: Proving the Running Server (December 13, 2026): https://spine-lang.org/blog/02-from-twin-proofs-to-proving-the-running-server.html
   - A Brief History of Spine (March 26, 2026): https://spine-lang.org/blog/01-a-brief-history-of-spine.html
-- AI-Assisted Development Notes: https://spine-lang.org/ai.html
+- AI Engineering with Spine: https://spine-lang.org/ai.html
 - Governance: https://spine-lang.org/governance/
   - Ecosystem Constitution: https://spine-lang.org/governance/ecosystem-constitution.html
   - Foundation Charter Appendix: https://spine-lang.org/governance/foundation-charter-appendix.html

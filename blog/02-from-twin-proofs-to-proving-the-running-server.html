@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>From Twin Proofs to Proving the Running Server — Spine Blog</title>
-  <meta name="description" content="How an internal December 2026 architecture audit led us to delete the legacy interpreter, eliminate Python from production, move 99 security kernels into Lean-proved Spine, and replace Java/OCaml verifiers.">
+  <title>Closing the Shadow-Model Gap: Proving the Running Server — Spine Blog</title>
+  <meta name="description" content="Why formal verification fails when proofs target shadow models instead of production binaries — and how Spine compiles Lean-verified security kernels, QTT plugins, and five native solvers directly into the running server.">
   <link rel="canonical" href="https://spine-lang.org/blog/02-from-twin-proofs-to-proving-the-running-server.html">
   <link rel="stylesheet" href="../css/style.css">
 </head>
@@ -15,9 +15,9 @@
     <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
     <nav>
       <a href="../articles/index.html">Docs</a>
-      <a href="../use-cases/index.html">In Production</a>
+      <a href="../use-cases/index.html">Where It Fits</a>
       <a href="index.html" class="active">Blog</a>
-      <a href="../ai.html">AI Notes</a>
+      <a href="../ai.html">AI Engineering</a>
       <a href="../governance/index.html">Governance</a>
       <a href="https://discord.gg/wAAx6GMj">Discord</a>
     </nav>
@@ -27,122 +27,114 @@
 <main>
   <article class="container">
     <header>
-      <h1>From Twin Proofs to Proving the Running Server</h1>
-      <div class="meta">December 13, 2026 · Engineering Update</div>
-      <p class="subtitle">What broke in our December 8 internal audit — and the four concrete changes that fixed it.</p>
+      <h1>Closing the Shadow-Model Gap: Proving the Running Server</h1>
+      <div class="meta">December 13, 2026 · Architecture &amp; Verification</div>
+      <p class="subtitle">Why most formal verification drifts from production code — and the four engineering changes that put Lean 4, QTT, and five native solvers directly onto the executing binary.</p>
     </header>
 
     <p>
-      In April 2026 we published the first version of <code>spine-lang.org</code>. Looking back
-      with honest eyes, it deserved much of the criticism it received: it mixed working compiler code
-      with half-baked essay stubs (some still carrying literal placeholder HTML comments), quoted
-      stale module counts, and listed planned external verifiers (TLA+, PRISM, BigraphER) alongside
-      working tools.
+      Most industrial attempts at formal verification fail for one predictable reason: the proofs
+      live in a <em>shadow model</em> beside the production codebase. An engineer proves a clean
+      protocol in TLA+ or Lean, the CI badge stays green, and meanwhile the real HTTP parser,
+      authorization layer, and SQL handlers evolve in another language with no mechanical link back
+      to the proof.
     </p>
 
     <p>
-      Eight months later, we ran an equally blunt internal audit on the codebase itself (recorded on
-      December 8). The server had grown into a real multi-tenant platform powering
-      <a href="https://spine-software.com">spine-software.com</a>, with green pre-push checks and
-      over a thousand passing Lean theorems — yet the audit exposed an uncomfortable truth:
+      Even in a verification-oriented language like Spine, that gap creeps in if you don't enforce
+      strict boundaries. As our server grew to power a multi-tenant European ERP platform
+      (<a href="https://spine-software.com">spine-software.com</a>), we caught the exact same pattern
+      emerging in our own tree: hundreds of valid Lean theorems over standalone domain carriers,
+      sitting next to ~37,700 lines of hand-written Zig handling HTTP framing, SSRF filtering,
+      catalog enforcement, and plugin dispatch outside the proof boundary.
     </p>
 
-    <ul>
-      <li><strong>Twin proofs:</strong> 150 Lean-verified algebraic carriers were small standalone models that no production server code ever called, while ~37,700 lines of hand-written Zig handled HTTP framing, SSRF filtering, auth, catalog enforcement, and plugin dispatch outside the proof boundary.</li>
-      <li><strong>Relocated SQL templates:</strong> Procedural business SQL had been moved into string templates inside the runtime rather than compiled from a closed IR.</li>
-      <li><strong>Duplicate compiler &amp; Python glue:</strong> Production builds and containers still depended on Python scripts and a 21.9K-LOC legacy Zig graph interpreter that production servers no longer embedded.</li>
-    </ul>
-
     <p>
-      Over the five days following that audit, we tackled those exact architectural faults directly.
-      Here is what actually shipped — with zero hand-waving.
+      Closing that gap required four architectural shifts across the compiler, runtime, and
+      verification stack.
     </p>
 
-    <h2>1. Zero-Shadow TCB Kernels on the Executing Code</h2>
+    <h2>1. Zero-Shadow Security Kernels Compiled Directly to Zig and WASM</h2>
     <p>
-      We established three non-negotiable rules for moving runtime policy out of handwritten Zig
-      into Spine (<code>application/spine_server/tcb/</code> and <code>sub_server/</code>):
+      Instead of proving toy abstractions, we moved the server's security and policy decision logic
+      into pure Spine modules compiled directly into <code>spine-server</code>,
+      <code>spine_worker</code>, <code>dtl</code>, and <code>spine_client.wasm</code> under three
+      strict invariants:
     </p>
     <ol>
-      <li><strong>Zero twins:</strong> A proof module only counts if <code>dtl-self --emit-zig</code> compiles that exact module into <code>spine-server</code>, <code>spine_worker</code>, <code>dtl</code>, or <code>spine_client.wasm</code>, and the superseded Zig implementation is deleted.</li>
-      <li><strong>Zero-allocation hot paths (or per-request arenas):</strong> Hot-path security kernels stay strictly inside the stack/slice subset (no calls to <code>_dtl_getAlloc()</code>), guaranteeing leak-free multi-threaded execution and <code>wasm32-freestanding</code> support. Larger planners bind a caller-owned arena via thread-local <code>_dtl_setAlloc</code>.</li>
-      <li><strong>Byte-exact freshness:</strong> <code>zig build test-tcb-kernels</code> re-emits Zig from every <code>.model</code> source and fails if any committed <code>*_generated.zig</code> differs by a single byte.</li>
+      <li><strong>Zero twins:</strong> A theorem counts only when <code>dtl-self --emit-zig</code> compiles that exact module into the executing binary and the superseded hand-written Zig is deleted.</li>
+      <li><strong>Zero-allocation hot paths (or bounded arenas):</strong> Request-path security kernels stay inside the pure stack/slice subset (zero heap allocator calls), making them leak-free, thread-safe, and directly compilable to <code>wasm32-freestanding</code>. Larger compilers and planners expose a thread-local <code>_dtl_setAlloc</code> hook so callers bind a per-request arena.</li>
+      <li><strong>Byte-exact freshness:</strong> The test suite re-emits Zig from every verified <code>.model</code> kernel and fails if any committed generated file differs by a single byte.</li>
     </ol>
     <p>
-      Formalizing HTTP framing in <code>tcb_http_framing.model</code> immediately fixed real bugs in
-      the old Zig parser: duplicate <code>Content-Length</code> headers previously overwrote each
-      other (a CL.CL request-smuggling bug), and <code>Transfer-Encoding</code> previously checked
-      only for the substring <code>"chunked"</code>. Likewise, <code>tcb_plugin_http.model</code>
-      closed IPv4-compatible and NAT64 IPv6 SSRF bypasses with universal Lean proofs over all byte
-      values. Across compiler, TCB, and sub-server kernels, Lean 4.36.0 now checks over 2,500 strict
-      theorems directly against the compiled code.
+      Proving the real parser paid off immediately. Formalizing HTTP/1.1 framing in
+      <code>tcb_http_framing.model</code> caught two real bugs in the previous Zig code: duplicate
+      <code>Content-Length</code> headers overwrote each other (a CL.CL request-smuggling flaw), and
+      <code>Transfer-Encoding</code> checked only for the substring <code>"chunked"</code>.
+      Formalizing outbound HTTP SSRF checks in <code>tcb_plugin_http.model</code> closed
+      IPv4-compatible and NAT64 IPv6 bypasses with universal Lean 4 proofs over all byte tuples.
+      Across compiler, runtime, and sub-server kernels, Lean 4.36.0 now proves over 2,500 strict
+      theorems directly against the executing code.
     </p>
     <p>
-      When rapid porting left behind copy-pasted "Zig-in-Spine" modules (112 of 113 files with zero
-      imports and 302 manual index loops), we fixed the compiler seams that caused it — transitive
-      multi-module Lean/Zig imports, <code>Either</code>/<code>Maybe</code>, polymorphic lists,
-      Lean lowering for type classes, and zero-alloc static constant lists — and refactored onto
-      shared, once-proved core modules (<code>tcb_core_ascii</code>, <code>tcb_core_guard</code>,
-      <code>tcb_core_json</code>, <code>tcb_core_lattice</code>, <code>tcb_core_ident</code>,
-      <code>tcb_core_num</code>).
-    </p>
-
-    <h2>2. Zero Handwritten Zig in Pillar 1 and Zero Legacy Interpreter</h2>
-    <p>
-      The Pillar-1 compiler (<code>dtl-self</code>) previously linked four handwritten Zig files
-      for optimization LP lowering. Those were replaced with verified Spine modules, reaching
-      <strong>28/28 canonical self-hosted modules</strong> at an exact byte-for-byte
-      <code>Gen3 == Gen4 == committed</code> fixed point with <strong>0 handwritten Zig files</strong>
-      in the compiler closure.
-    </p>
-    <p>
-      Immediately afterward, we deleted the entire legacy UMC graph interpreter (14 files, -21.9K Zig
-      LOC, plus <code>libffi</code>) and completed the elimination of Python from every production
-      container, build graph, code generator, package fitter, deploy engine, PID-1 supervisor, and
-      live gate (locked by a native <code>dtl check-no-python-in-prod</code> gate).
+      To keep those modules idiomatic rather than imperative ports, we extended the compiler's
+      Lean 4 and Zig backends with transitive multi-module imports, polymorphic lists,
+      <code>Either</code>/<code>Maybe</code>, native Lean lowering for type classes, and zero-alloc
+      static constant lists — factoring common logic into shared, once-proved core modules
+      (<code>tcb_core_ascii</code>, <code>tcb_core_guard</code>, <code>tcb_core_json</code>,
+      <code>tcb_core_lattice</code>, <code>tcb_core_ident</code>, <code>tcb_core_num</code>).
     </p>
 
-    <h2>3. Stage-0 Fail-Early Type Encodings in Production Plugins</h2>
+    <h2>2. Full Compiler Self-Hosting and Interpreter Retirement</h2>
     <p>
-      Pillar 1 already parsed Quantitative Type Theory (<code>{0}</code>, <code>{1}</code>) and
-      refinement types, but production plugins were still built by a legacy code generator that
-      ignored them. We switched all 14 native ABI v9 <code>.so</code> plugins onto Pillar 1
-      (<code>dtl-self --flat-modules</code>), added affine usage (<code>{? x}</code>), sealed opaque
-      exports (<code>export (Type)</code>), call-site <code>{0}</code> erasure, and Z3 QF_SLIA
-      string-charset predicates (<code>is_url_path</code>, <code>is_sql_ident</code>).
+      The compiler's last four hand-written Zig files (optimization LP lowering) were replaced with
+      verified Spine modules, bringing the compiler closure to <strong>28/28 self-hosted Spine
+      modules</strong> at an exact byte-for-byte fixed point with <strong>0 handwritten Zig
+      files</strong>.
     </p>
     <p>
-      Every Stage-0 encoding now ships with negative fixtures (<code>neg_*.model</code>) verified to
-      be rejected by <code>dtl-self check --strict-types</code> — preventing dropped DB transactions,
-      replayed CSRF/Ed25519 tokens, leaked canary child PIDs, and forged admin witnesses at compile
-      time.
+      With every production path running native compiled Zig and projected PostgreSQL, we retired
+      and deleted the entire legacy UMC graph interpreter (14 files, -21.9K Zig LOC, plus
+      <code>libffi</code>) and eliminated Python from every production container, build graph, code
+      generator, package fitter, deploy engine, PID-1 supervisor, and release gate.
     </p>
 
-    <h2>4. Native Verification Suite — Zero Java, Zero OCaml</h2>
+    <h2>3. Linear Types and Z3 Refinements Live in Native Plugins</h2>
     <p>
-      Instead of resurrecting Java runners for TLA+/TLC and PRISM or an OCaml runner for BigraphER,
-      we built four focused verification engines directly in Lean-proved Spine over the native C/C++
-      solvers already linked into the runtime (72/72 strict Lean proofs across the verifiers
-      themselves):
+      All 14 native ABI v9 <code>.so</code> plugins now compile through the primary compiler with
+      full Stage-0 enforcement: exact-once linear handles (<code>{1 tx}</code>,
+      <code>{1 canary}</code>), affine one-shot tokens (<code>{? csrf}</code>,
+      <code>{? sigHex}</code>), call-site-erased witnesses (<code>{0 auth}</code>), sealed opaque
+      exports, and Z3 QF_SLIA string-charset refinements (<code>is_url_path</code>,
+      <code>is_sql_ident</code>).
+    </p>
+    <p>
+      Every compile-time invariant ships with negative fixtures verified to be rejected by
+      <code>dtl-self check --strict-types</code>, ensuring dropped transactions, replayed CSRF or
+      Ed25519 signatures, leaked canary child processes, and forged admin witnesses fail in
+      milliseconds during compilation.
+    </p>
+
+    <h2>4. Five Native Verification Engines — Zero Java, Zero OCaml</h2>
+    <p>
+      Rather than shelling out to JVM or OCaml runtimes for temporal, probabilistic, and topology
+      model checking, Spine runs five native, fail-closed verification engines directly over the
+      C/C++ and Lean substrate already in the toolchain:
     </p>
     <ul>
-      <li><strong>Symbolic state-machine checking</strong> via in-process <code>libz3</code> + Spacer (BMC and unbounded <em>k</em>-induction over multi-step transitions, GL balance invariants, and settled-field latches).</li>
-      <li><strong>Fairness-aware liveness</strong> via Emerson-Lei weak/strong fairness SCC analysis alongside native C++ <code>mCRL2</code> (<code>pbessolve</code>).</li>
-      <li><strong>Probabilistic SLA verification</strong> via DTMC/MDP LP solving over <code>libhighs</code> (checking operational queues such as Peppol, VoP, payroll filings, and 72h AP queues).</li>
-      <li><strong>Sorted bigraph topology verification</strong> in pure Spine (Archibald &amp; Sevegnani algebra) checking live <code>DeployClaim</code> and sub-server enclave containment and rewrite plans.</li>
+      <li><strong>Zero-shadow Lean 4.36.0:</strong> Direct kernel proofs on executing compiler, TCB, sub-server, and declarative SQL Engine IR functions.</li>
+      <li><strong>In-process <code>libz3</code> + Spacer:</strong> Single-state refinements, 2-trace tenant non-interference, EUF join-path coherence, plus unbounded multi-step BMC and <em>k</em>-induction over financial invariants and settled-field latches.</li>
+      <li><strong>Native <code>mCRL2</code> + Emerson-Lei SCC:</strong> Modal &mu;-calculus deadlock freedom, workflow liveness, canary upgrade safety, and weak/strong fairness.</li>
+      <li><strong><code>libhighs</code> Probabilistic Verifier:</strong> Lean-proved DTMC/MDP LP solver checking operational queue SLAs (e.g., Peppol e-invoicing, SEPA VoP checks, statutory tax filings, 72h AP queues).</li>
+      <li><strong>Sorted Bigraph Topology Verifier:</strong> Pure Lean-proved Spine engine (Archibald &amp; Sevegnani algebra) checking live deployment enclaves, secret isolation, and rewrite plans.</li>
     </ul>
 
-    <h2>What Still Needs Work</h2>
+    <h2>What Comes Next</h2>
     <p>
-      We are deliberately not claiming "1.0" yet. The compiler and commercial ERP platform still
-      share one monorepo while we finish cutting the standalone open-source <code>spine-compiler</code>
-      release from the checked extraction manifest; surface syntax is still stabilizing; and the
-      standard library outside server/compiler domains is small.
-    </p>
-    <p>
-      Still, the gap between what this site says and what the binaries actually execute is now closed.
-      Everything described on <a href="../index.html">spine-lang.org</a> corresponds to code that
-      compiles, passes strict verification, and runs today.
+      With the runtime, verification stack, and 117-package ERP domain layer running natively on one
+      verified pipeline, our next milestone is cutting the standalone Apache 2.0
+      <code>spine-compiler</code> release from our checked extraction manifest so engineers can
+      build and verify Spine modules independently of the commercial platform.
     </p>
 
     <div class="post-nav">

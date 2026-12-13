@@ -15,9 +15,9 @@
     <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
     <nav>
       <a href="index.html" class="active">Docs</a>
-      <a href="../use-cases/index.html">In Production</a>
+      <a href="../use-cases/index.html">Where It Fits</a>
       <a href="../blog/index.html">Blog</a>
-      <a href="../ai.html">AI Notes</a>
+      <a href="../ai.html">AI Engineering</a>
       <a href="../governance/index.html">Governance</a>
       <a href="https://discord.gg/wAAx6GMj">Discord</a>
     </nav>
@@ -28,31 +28,31 @@
   <div class="container">
     <div class="page-header">
       <h1>Technical Documentation</h1>
-      <p class="page-lead">Four guides describing what the Spine compiler, runtime, verification stack, and claim layer actually implement today.</p>
+      <p class="page-lead">How Spine works end to end — from functional syntax, linear types, and inline Lean 4 proofs to system architecture, native verification engines, and claim-driven PostgreSQL compilation.</p>
     </div>
 
     <div class="post-item">
       <a href="language-tour.html">1. Language Tour: Syntax, QTT, Refinements, and Zig Output</a>
-      <div class="meta">Pillar 1 · Tier-1 Compiled FLP</div>
-      <p class="excerpt">Real compiling Spine modules: algebraic data types, type classes, quantitative resource tracking (<code>{0}</code>/<code>{1}</code>/<code>{?}</code>), opaque exports, Z3 string/numeric refinements, inline Lean 4.36.0 proofs, and emitted Zig.</p>
+      <div class="meta">Core Language · Compiled to Native Zig &amp; WASM</div>
+      <p class="excerpt">Real compiling Spine modules: algebraic data types, type classes, linear/affine/erased resource tracking (<code>{0}</code>/<code>{1}</code>/<code>{?}</code>), opaque exports, Z3 string/numeric refinements, inline Lean 4.36.0 proofs, and zero-GC memory modes.</p>
     </div>
 
     <div class="post-item">
-      <a href="architecture.html">2. Three Pillars, Three Tiers, and Two Active Tools</a>
-      <div class="meta">System Structure · Compiler / Runtime / Packages</div>
-      <p class="excerpt">How Spine separates the self-hosted Pillar-1 compiler, compiled runtime and TCB kernels, Pillar-3 declarative packages, DB lifecycle management, and verification coordination — and why we retired the legacy interpreter.</p>
+      <a href="architecture.html">2. System Architecture: Compiled Core, Claims, and Runtime Boundaries</a>
+      <div class="meta">Architecture · Compiler · Runtime · Packages</div>
+      <p class="excerpt">How Spine separates compiled systems code, declarative domain artifacts, a minimal Zig OS/FFI substrate, schema lifecycle management, and packaged sub-servers.</p>
     </div>
 
     <div class="post-item">
       <a href="verification.html">3. Zero-Shadow Verification Across Four Stages</a>
-      <div class="meta">Formal Methods · Z3/Spacer · mCRL2 · Lean 4 · HiGHS · Bigraphs</div>
-      <p class="excerpt">Stage-0 type encodings, pure-Spine claim laws, five native solver engines with zero Java or OCaml dependencies, live PostgreSQL probes, and the anti-cheat rules that stop vacuous or shadow proofs.</p>
+      <div class="meta">Verification · Lean 4 · Z3/Spacer · mCRL2 · HiGHS · Bigraphs</div>
+      <p class="excerpt">Compile-time type encodings, pure-Spine consistency laws, five native solver engines with zero Java or OCaml dependencies, live PostgreSQL probes, and anti-cheat rules.</p>
     </div>
 
     <div class="post-item">
       <a href="claims-and-engines.html">4. Claims as Source of Truth and Compositional Engine IR</a>
-      <div class="meta">Pillar 3 · Tier-3 Declarative Artifacts</div>
-      <p class="excerpt">Deriving PostgreSQL DDL, row-level security, triggers, Lean-verified SQL functions, living documentation, and 100% live controlled natural language from a single typed claim layer.</p>
+      <div class="meta">Declarative Layer · PostgreSQL · CNL · Living Docs</div>
+      <p class="excerpt">Declaring entities, invariants, RLS, lifecycles, and closed zero-raw-SQL calculations once — then projecting PostgreSQL schemas, Lean-proved SQL functions, UI, documentation, and 100% live controlled natural language.</p>
     </div>
   </div>
 </main>

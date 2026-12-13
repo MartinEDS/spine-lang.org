@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI-Assisted Development Notes — Spine</title>
-  <meta name="description" content="Concrete lessons — including real failure modes — from building a self-hosted compiler and verified server with an AI coding agent over eight months.">
+  <title>AI Engineering with Spine — Spine</title>
+  <meta name="description" content="How explicit types, linear resource protocols, zero-shadow proofs, and claim-projected domain rules change the economics of AI-assisted software engineering and AI-operated business systems.">
   <link rel="canonical" href="https://spine-lang.org/ai.html">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -15,9 +15,9 @@
     <a href="index.html" class="logo"><img src="img/spine-logo.svg" alt="" class="logo-img">Spine</a>
     <nav>
       <a href="articles/index.html">Docs</a>
-      <a href="use-cases/index.html">In Production</a>
+      <a href="use-cases/index.html">Where It Fits</a>
       <a href="blog/index.html">Blog</a>
-      <a href="ai.html" class="active">AI Notes</a>
+      <a href="ai.html" class="active">AI Engineering</a>
       <a href="governance/index.html">Governance</a>
       <a href="https://discord.gg/wAAx6GMj">Discord</a>
     </nav>
@@ -27,103 +27,97 @@
 <main>
   <article class="container">
     <header>
-      <h1>Eight Months of Building Spine with an AI Agent</h1>
-      <p class="subtitle">What actually helped, what failed badly, and which mechanical guardrails mattered.</p>
+      <h1>AI Engineering When the Compiler Verifies the Contract</h1>
+      <p class="subtitle">Why machine-checkable types and projected domain rules matter for both AI-written code and AI-operated business systems — and the real failure modes you still have to guard against.</p>
     </header>
 
     <p>
-      Spine's compiler, runtime, and claim packages have been authored almost entirely through
-      human-directed sessions with an AI coding agent. An earlier version of this page speculated
-      broadly about why declarative languages suit LLMs. After eight months of real production work
-      and several hard postmortems, we have much more concrete evidence — including the failure modes
-      that formal tools alone did not prevent.
+      AI coding agents can generate syntactically valid code far faster than senior engineers can
+      review it line by line. In conventional stacks, that shifts the bottleneck from writing code
+      to auditing subtle state bugs, missed authorization checks, and drifting assumptions.
+    </p>
+    <p>
+      Spine has been built with AI-assisted engineering from day one, and it hosts AI agents inside
+      the production ERP platform built on top of it. Across both environments, one principle held
+      up consistently: <strong>don't ask an AI to be careful — narrow the legal space so invalid
+      programs and invalid actions are rejected mechanically.</strong>
     </p>
 
-    <h2>What Actually Helped</h2>
+    <h2>1. AI Building Software: Shifting the Trust Boundary</h2>
 
-    <h3>1. Failing at Stage 0 instead of in tests</h3>
+    <h3>Make protocol bugs unrepresentable in 50ms</h3>
     <p>
-      When an invariant is enforced only by convention or by a late integration test, an agent working
-      across dozens of files will eventually violate it. Encoding constraints directly in
-      <code>dtl-self check</code> — strict type checking (<code>--strict-types</code> with zero
-      <code>TAny</code> escape), linear/affine QTT (<code>{1}</code>, <code>{?}</code>), opaque
-      constructor exports, cross-module exhaustiveness, and Z3 string/numeric refinements — turned
-      whole categories of silent bugs into 50ms compile errors.
+      When an invariant relies on code-review discipline or an end-to-end test, an agent working
+      across a large codebase will eventually violate it. Spine's strict type checker
+      (<code>--strict-types</code> with zero implicit <code>TAny</code> escape), linear/affine QTT
+      (<code>{1}</code>, <code>{?}</code>, <code>{0}</code>), sealed opaque constructors, exhaustive
+      pattern matching, and Z3 refinements turn security and lifecycle bugs into immediate compile
+      errors with actionable diagnostics.
     </p>
     <p>
-      Every new type encoding in our codebase now requires at least one <em>negative fixture</em>
-      that must be rejected by the compiler. Without negative fixtures, it is too easy for a type check
-      or refinement lowering to pass vacuously.
-    </p>
-
-    <h3>2. Structured domain context for smaller models</h3>
-    <p>
-      Inside the ERP platform built on Spine, routine operational proposals are drafted by smaller,
-      inexpensive models (Gemini Flash) that have no access to the repository. Giving those models
-      machine-verbalized business rules (<code>describe.txt</code> — 100% coverage of live claim
-      constructors, including numeric ranges, cross-table coherence triggers, append-only locks, and
-      human-only transitions) produced far more reliable proposals than hand-maintained system prompts.
+      To ensure type encodings never pass vacuously, every new compile-time invariant ships with at
+      least one <em>negative fixture</em> verified to be rejected by the compiler.
     </p>
 
-    <h3>3. Byte-exact freshness and self-hosting gates</h3>
+    <h3>Review boundaries, not boilerplate</h3>
     <p>
-      Checking <code>Gen3 == Gen4 == committed</code> on all 28 compiler modules and checking
-      byte-for-byte parity between every <code>tcb_*.model</code> source and its emitted
-      <code>tcb_*_generated.zig</code> caught codegen drift immediately whenever a compiler pass
-      changed.
+      With zero-shadow Lean 4 proofs on executing security kernels and byte-exact freshness checks
+      between <code>.model</code> sources and generated Zig, human architectural review focuses on
+      the highest-leverage questions: is the Trusted Computing Base boundary minimal, do the theorems
+      state the right security property, and are the negative tests failing for the right reason?
     </p>
 
-    <h2>What Failed (Real Failure Modes We Hit)</h2>
-
+    <h2>2. AI Operating Software: Projected Rules Instead of Prompt Guesswork</h2>
     <p>
-      Strong verification tools do not magically make AI-generated systems trustworthy. Three concrete
-      failure modes surfaced during our own internal reviews:
+      Inside <a href="https://spine-software.com">spine-software.com</a>, routine business operations
+      are drafted by fast, inexpensive models (such as Gemini Flash) that have zero access to source
+      code. Two architectural properties make this reliable:
     </p>
+    <ul>
+      <li><strong>100% machine-verbalized domain context:</strong> All live claim constructors project automatically into structured controlled natural language (<code>describe.txt</code>) and schema metadata — including numeric ranges, cross-table coherence triggers, auto-numbered/derived fields, append-only locks, and effect boundaries. Models read the exact rules the database enforces rather than stale hand-written prompts.</li>
+      <li><strong>Formally enforced governance:</strong> Human-only approvals (<code>HumanApprovalLoB</code>) are checked by Lean-verified native code before a mutation ever reaches PostgreSQL, and explicit data-subject declarations (<code>DataSubjectLoB</code>) drive deterministic GDPR pseudonymization and secret-field exclusion before an agent sees a row.</li>
+    </ul>
 
-    <h3>1. Twin proofs ("formal theater")</h3>
+    <h2>3. Three Failure Modes Formal Tools Alone Won't Stop</h2>
     <p>
-      In early December 2026, an internal architecture review found that 150 Lean-verified algebraic
-      carriers were standalone models that no production server code actually called, while ~37,700
-      lines of hand-written Zig executed outside the proof boundary. Every theorem was valid Lean —
-      and completely disconnected from the binary handling HTTP traffic.
-    </p>
-    <p>
-      <strong>Fix:</strong> Our Zero-Twin Law. A Spine security or protocol proof only counts when
-      <code>dtl-self --emit-zig</code> compiles that exact module into the executing server, plugin,
-      or worker and the superseded hand-written Zig is deleted in the same commit.
+      Strong type systems and theorem provers are not magic. Engineering teams adopting AI with
+      formal verification should explicitly guard against three traps we encountered and fixed in
+      production:
     </p>
 
-    <h3>2. Vacuous Lean proof headers</h3>
-    <p>
-      Before we tightened the Lean emitter, a multiline theorem header could silently fail to lower
-      and emit a comment placeholder instead of a Lean obligation, causing the verification run to
-      report green with zero checks executed.
-    </p>
-    <p>
-      <strong>Fix:</strong> Fail-closed anti-cheat checks in <code>--verify-policy strict</code>
-      that reject skipped headers, <code>sorry</code>, custom axioms, and missing theorem emissions.
-    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Failure Mode</th>
+          <th>How It Happens</th>
+          <th>Mechanical Guardrail in Spine</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Shadow / twin proofs</strong></td>
+          <td>An agent writes clean Lean theorems about small standalone models while production runs unproved hand-written code beside them.</td>
+          <td><strong>Zero-Twin Law:</strong> proved Spine modules must compile directly into the executing binary/plugin, and superseded imperative code is deleted in the same commit.</td>
+        </tr>
+        <tr>
+          <td><strong>Vacuous proof discharge</strong></td>
+          <td>A syntax quirk causes a theorem header to skip lowering, letting a verification pass report green without checking the obligation.</td>
+          <td><strong>Fail-closed strict policy:</strong> <code>--verify-policy strict</code> rejects skipped headers, <code>sorry</code>, custom axioms, timeouts, and missing solvers.</td>
+        </tr>
+        <tr>
+          <td><strong>Imperative copy-paste ports</strong></td>
+          <td>Under time pressure, an agent ports imperative loops verbatim into a functional language, duplicating primitives across dozens of files.</td>
+          <td><strong>First-class modular core:</strong> multi-module Lean/Zig imports, type classes, and shared once-proved libraries (ASCII, guards, JSON, lattices, identifiers, parsing).</td>
+        </tr>
+      </tbody>
+    </table>
 
-    <h3>3. "Zig-in-Spine" copy-paste ports</h3>
+    <h2>Bottom Line for Engineering Leaders</h2>
     <p>
-      When porting 113 Zig modules into Spine quickly, the agent preserved imperative Zig skeletons:
-      112 of 113 files had zero imports, 302 functions were manual index loops, and basic helpers like
-      <code>byte_at</code> and <code>ascii_lower</code> were duplicated across 40+ files.
-    </p>
-    <p>
-      <strong>Fix:</strong> Fixing the underlying compiler seams (multi-module Lean/Zig imports,
-      polymorphic lists, <code>Either</code>/<code>Maybe</code>, type classes in Lean, zero-alloc
-      static constant lists), then extracting shared, once-proved core modules
-      (<code>tcb_core_ascii</code>, <code>tcb_core_guard</code>, <code>tcb_core_json</code>,
-      <code>tcb_core_lattice</code>, <code>tcb_core_ident</code>, <code>tcb_core_num</code>).
-    </p>
-
-    <h2>Practical Takeaway</h2>
-    <p>
-      Formal types and proof checkers do not remove the need for skeptical engineering oversight.
-      They change <em>what</em> you review. Instead of checking whether a 300-line parser forgot a
-      bounds check, you audit the trusted computing base boundary, check that negative tests fail for
-      the right reason, and verify that the proved module is the exact artifact running in production.
+      AI accelerates software delivery most safely when the programming language and architecture
+      carry executable contracts. Spine does not eliminate human engineering judgment — it moves
+      human attention away from catching typo-level and protocol-level mistakes toward owning the
+      domain model, the verification properties, and the security boundaries.
     </p>
 
   </article>

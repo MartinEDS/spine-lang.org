@@ -15,9 +15,9 @@
     <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
     <nav>
       <a href="index.html" class="active">Docs</a>
-      <a href="../use-cases/index.html">In Production</a>
+      <a href="../use-cases/index.html">Where It Fits</a>
       <a href="../blog/index.html">Blog</a>
-      <a href="../ai.html">AI Notes</a>
+      <a href="../ai.html">AI Engineering</a>
       <a href="../governance/index.html">Governance</a>
       <a href="https://discord.gg/wAAx6GMj">Discord</a>
     </nav>
@@ -28,7 +28,7 @@
   <article class="container">
     <header>
       <h1>Claims as Source of Truth and Compositional Engine IR</h1>
-      <div class="meta">Docs 4/4 · Pillar-3 Declarative Layer</div>
+      <div class="meta">Docs 4/4 · Declarative Domain Layer</div>
       <p class="subtitle">Replacing handwritten SQL migrations, duplicated authorization checks, and stale docs with one typed claim graph.</p>
     </header>
 
@@ -101,9 +101,33 @@
       <li><strong>Layer B (<code>EngView</code> / <code>EngRecCte</code>):</strong> Declarative <code>security_invoker = true</code> relational views and bounded recursive CTEs (checked by static law <code>ENG11</code> against <code>RingLoB</code> acyclicity so non-idempotent rollups such as BOM explosions terminate).</li>
       <li><strong>Layer C (<code>EngProc</code> / <code>EngCommand</code>):</strong> Loop-free transactional procedures checked by <code>ENG1..ENG10</code> and Lean DML legality theorems (forbidding illegal updates to immutable or statutory records).</li>
     </ol>
+
+    <div class="code-block">
+      <div class="code-label"><span>general_ledger/package_engine_claims.model</span><span>Pure SQL function + inline Lean 4 proof obligation</span></div>
+<pre><code>total function glFxConvertFunctionalFn : EngItem
+glFxConvertFunctionalFn =
+  EngPureFn "exchange_rate" "gl_fx_convert_functional"
+    [ EngParam "p_amount"        TyNumeric ParamRequired
+    , EngParam "p_exchange_rate" TyNumeric ParamRequired
+    ]
+    (RetScalar TyNumeric)
+    []
+    [ ESIf (EBin OpOr (EIsNull False (EVar "p_amount"))
+                      (EIsNull False (EVar "p_exchange_rate")))
+        [ ESReturn ELitNull ] []
+    , ESRequire (EBin OpAnd (EBin OpGte (EVar "p_amount") (ELitInt 0))
+                            (EBin OpGt  (EVar "p_exchange_rate") (ELitInt 0)))
+        "gl_fx_convert_functional: amount &gt;= 0 and exchange_rate &gt; 0 required" []
+    , ESReturn (EBuiltin BiRound
+        [ EBin OpMul (EVar "p_amount") (EVar "p_exchange_rate"), ELitInt 2 ])
+    ]
+    [ PropNonNegative "fx_convert_nonneg" "functional_amount" ]</code></pre>
+    </div>
+
     <p>
-      Forty packages currently compile through Engine IR, with zero bespoke command or job HTML/JSON
-      SQL templates remaining in the generic server runtime.
+      Forty packages currently compile through Engine IR — including double-entry balance audits,
+      Belastingdienst XAF/SAF-T exports, statutory tax/fee calculators, and multi-level BOM
+      explosions — with zero bespoke SQL templates remaining in the generic server runtime.
     </p>
 
     <h2>Documentation and AI Context Are Projections, Not Tiers</h2>

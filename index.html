@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Spine — Verified Functional Programming and Claim-Driven Systems</title>
-  <meta name="description" content="Spine is a self-hosted functional language with quantitative types, Z3 refinements, and inline Lean 4 proofs that compiles to Zig, paired with a declarative claim and verification stack.">
-  <meta property="og:title" content="Spine — Verified Functional Programming and Claim-Driven Systems">
-  <meta property="og:description" content="Self-hosted functional language compiling to Zig with QTT, Z3 refinements, and zero-shadow Lean 4 proofs.">
+  <title>Spine — Verified Systems Code and Declarative Domain Architecture</title>
+  <meta name="description" content="Spine is a statically typed language and declarative claim system that compiles verified systems code to native Zig/WASM and projects business rules, schemas, security policies, and proofs from one source of truth.">
+  <meta property="og:title" content="Spine — Verified Systems Code and Declarative Domain Architecture">
+  <meta property="og:description" content="One language for verified native systems code (QTT, Z3 refinements, inline Lean 4 proofs) and declarative claim-driven business systems.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://spine-lang.org/">
   <meta property="og:site_name" content="Spine">
@@ -20,9 +20,9 @@
     <a href="index.html" class="logo"><img src="img/spine-logo.svg" alt="" class="logo-img">Spine</a>
     <nav>
       <a href="articles/index.html">Docs</a>
-      <a href="use-cases/index.html">In Production</a>
+      <a href="use-cases/index.html">Where It Fits</a>
       <a href="blog/index.html">Blog</a>
-      <a href="ai.html">AI Notes</a>
+      <a href="ai.html">AI Engineering</a>
       <a href="governance/index.html">Governance</a>
       <a href="https://discord.gg/wAAx6GMj">Discord</a>
     </nav>
@@ -33,190 +33,260 @@
 
   <div class="intro">
     <div class="container-wide">
-      <h1>A functional language with inline proofs and native Zig output.</h1>
+      <h1>One language for verified systems code and claim-driven software.</h1>
       <p class="lead">
-        Spine compiles statically typed functional modules — algebraic data types, type classes,
-        quantitative resource annotations (<code>{0}</code>, <code>{1}</code>, <code>{?}</code>),
-        Z3 refinement types, and zero-shadow Lean 4 theorems — directly to native Zig.
-        Above that core sits a declarative claim layer that projects domain rules into PostgreSQL,
-        native plugins, and automated verification obligations.
+        Most business and infrastructure systems split a single truth across five places that drift apart:
+        database migrations, backend code, authorization checks, documentation, and AI agent instructions.
+        Spine unifies two layers in one statically typed language — <strong>native systems code</strong>
+        with linear resource types, Z3 refinements, and inline Lean 4 proofs compiled to Zig, and
+        <strong>typed domain claims</strong> that project PostgreSQL schemas, row-level security,
+        verified SQL engines, UI, and readable specifications from a single source.
       </p>
       <div class="action-row">
         <a href="articles/language-tour.html" class="btn btn-primary">Language Tour</a>
-        <a href="blog/02-from-twin-proofs-to-proving-the-running-server.html" class="btn btn-secondary">December 2026 Engineering Update</a>
+        <a href="use-cases/index.html" class="btn btn-secondary">Where Spine Fits</a>
         <a href="articles/architecture.html">Architecture</a>
         <a href="articles/verification.html">Verification Stack</a>
+        <a href="blog/02-from-twin-proofs-to-proving-the-running-server.html">Engineering Update</a>
       </div>
     </div>
   </div>
 
   <section>
     <div class="container-wide">
-      <h2>Source, Proof, and Output</h2>
+      <h2>Why Spine Matters</h2>
+      <div class="three-col">
+        <div class="col-item">
+          <h3>For Software Engineers</h3>
+          <p>Catch protocol, resource, and boundary bugs at compile time with zero runtime overhead.</p>
+          <ul>
+            <li><strong>Linear &amp; affine QTT</strong> (<code>{1}</code>, <code>{?}</code>, <code>{0}</code>) prevents leaked DB transactions, replayed tokens, and skipped auth/CSRF checks.</li>
+            <li><strong>Z3 refinements</strong> enforce numeric ranges and string formats (<code>is_url_path</code>, <code>is_sql_ident</code>) statically.</li>
+            <li><strong>Inline Lean 4 proofs</strong> verify the exact functions that compile to zero-GC native Zig or WebAssembly.</li>
+          </ul>
+        </div>
+
+        <div class="col-item">
+          <h3>For IT Architects</h3>
+          <p>Replace five drifting representations with one typed, separable domain model.</p>
+          <ul>
+            <li><strong>Claims as source of truth:</strong> entities, invariants, lifecycles, RLS, and statutory retention generate PostgreSQL DDL, triggers, docs, and AI context together.</li>
+            <li><strong>Zero raw SQL engines:</strong> calculations, views, and recursive CTEs compile from a closed typed IR into <code>security_invoker</code> SQL + Lean proofs.</li>
+            <li><strong>Composable isolation:</strong> strict structural vs. physical index lanes, country-specific compliance packs, and signed sub-server bundles.</li>
+          </ul>
+        </div>
+
+        <div class="col-item">
+          <h3>For CTOs &amp; Tech Leads</h3>
+          <p>Formal guarantees on real production failure modes — without a separate formal-methods silo.</p>
+          <ul>
+            <li><strong>Zero shadow models:</strong> proofs run directly on executing code and active domain claims at build and package activation time.</li>
+            <li><strong>Five native checkers:</strong> tenant isolation, deadlock-free workflows, multi-step financial invariants, SLA queues, and enclave topology — zero Java, OCaml, or Python.</li>
+            <li><strong>Verifiable AI leverage:</strong> shift from trusting AI-generated code or prompts to verifying contracts mechanically.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container-wide">
+      <h2>1. Compile-Time Protocol Safety (Zero Runtime Overhead)</h2>
       <p>
-        Proofs in Spine target the exact functions that compile to Zig rather than separate shadow models.
-        Below is an unmodified excerpt from <code>tcb_core_guard.model</code> (used across our production
-        server policy kernels) alongside the Zig emitted by <code>dtl-self --emit-zig</code>.
-        Lean 4.36.0 checks the theorems during <code>--verify-run --verify-policy strict</code>;
-        in Zig they erase to zero-sized constants.
+        In conventional backend code, forgetting to bind tenant row-level security before running a query,
+        forgetting a CSRF check before mutating, committing an aborted transaction, or leaking a pooled
+        connection are runtime bugs caught only by discipline or incident postmortems.
+      </p>
+      <p>
+        In Spine, linear handles (<code>{1 tx}</code>), erased proof witnesses (<code>{0 auth}</code>,
+        <code>{0 csrf}</code> — zero bytes at runtime), and instance phantom tags (<code>inst</code>)
+        make all six failure classes ill-typed. This excerpt is compiled directly into our server runtime:
+      </p>
+
+      <div class="code-block">
+        <div class="code-label"><span>sub_server_tx_qtt.model</span><span>Linear QTT + erased witnesses + phantom instance tags</span></div>
+<pre><code>function beginTx : PgConn inst -&gt; PgTxUnscoped inst
+beginTx {1 conn} =
+  case conn of PgConnIdle h -&gt; PgTxUnscoped h
+
+-- Impossible to query before binding tenant RLS scope (`PgTxUnscoped != PgTxRls`).
+function bindRlsScope : AuthVerified -&gt; PgTxUnscoped inst -&gt; PgTxRls inst
+bindRlsScope {0 auth} {1 tx} =
+  case tx of PgTxUnscoped h -&gt; PgTxRls h
+
+-- Mutating requires an erased CSRF proof witness; failing transitions to `PgTxAborted`.
+function execMutatingQuery : CsrfVerified -&gt; PgTxRls inst -&gt; Bool -&gt; QueryStep inst
+execMutatingQuery {0 csrf} {1 tx} queryOk =
+  case tx of
+    PgTxRls h -&gt;
+      if queryOk then QueryOk (PgTxRls h) 0
+      else QueryFail (PgTxAborted h) 1
+
+-- Cannot commit an aborted transaction, double-commit, or drop a connection (`@1`).
+function commitTx : Status2xx3xx -&gt; PgTxRls inst -&gt; PgConn inst
+commitTx {0 ok} {1 tx} =
+  case tx of PgTxRls h -&gt; PgConnIdle h
+
+-- Cross-instance DDL is a type error (`AdminDdlCap instA != PgConn instB`).
+function execAdminDdlLinear : AdminDdlCap inst -&gt; HumanSessionOnly -&gt; PgConn inst -&gt; PgConn inst
+execAdminDdlLinear {0 cap} {0 human} {1 conn} =
+  case conn of PgConnIdle h -&gt; PgConnIdle h</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container-wide">
+      <h2>2. Inline Proofs on the Code That Actually Executes</h2>
+      <p>
+        Formal verification usually breaks down when proofs target a separate specification while production
+        runs hand-written code. In Spine, Lean 4.36.0 checks theorems directly on the same AST that emits
+        native Zig. Below is our production outbound-HTTP SSRF defense alongside its proofs — covering
+        cloud metadata (<code>169.254.0.0/16</code>), RFC 1918, loopback, CGNAT, and IPv6 embeddings
+        universally across all integer octet values:
       </p>
 
       <div class="code-pair">
         <div class="code-block">
-          <div class="code-label"><span>tcb_core_guard.model</span><span>Spine source</span></div>
-<pre><code>data Guard e = GuardAllow | GuardDeny e
+          <div class="code-label"><span>tcb_plugin_http.model</span><span>Live SSRF policy + Lean 4 theorems</span></div>
+<pre><code>enum AddrClass    = AddrPublic | AddrPrivate | AddrNever
+enum AddrDecision = AddrAllow  | AddrRefuseNever | AddrRefusePrivate
 
-guard_then : Guard e -&gt; Guard e -&gt; Guard e
-guard_then g1 g2 =
-  case g1 of
-    GuardAllow -&gt; g2
-    GuardDeny err -&gt; GuardDeny err
-
-guard_require : Bool -&gt; e -&gt; Guard e
-guard_require cond err =
-  if cond then GuardAllow else GuardDeny err
-
-theorem guard_deny_absorbs : forall (e : Int) (g : Guard Int) -> guard_then (GuardDeny e) g == GuardDeny e
+-- Cloud metadata &amp; reserved ranges are NEVER allowed,
+-- even when private-network access is enabled.
+theorem addr_never_always_refused : forall (ap : Bool) -&gt; decide_addr_access AddrNever ap == AddrRefuseNever
   by lean
-    intro e g
+    intro ap
     rfl
 
-theorem guard_assoc : forall (a : Guard Int) (b : Guard Int) (c : Guard Int) -> guard_then (guard_then a b) c == guard_then a (guard_then b c)
+theorem classify4_imds_link_local_never : forall (b2 : Int) (b3 : Int) -&gt; classify4 169 254 b2 b3 == AddrNever
   by lean
-    intro a b c
-    cases a &lt;;&gt; rfl</code></pre>
+    intro b2 b3
+    rfl
+
+theorem classify4_rfc1918_172_private : forall (b1 : Int) (b2 : Int) (b3 : Int) -&gt; b1 &gt;= 16 -&gt; b1 &lt;= 31 -&gt; classify4 172 b1 b2 b3 == AddrPrivate
+  by lean
+    intro b1 b2 b3 h1 h2
+    unfold classify4
+    grind</code></pre>
         </div>
 
         <div class="code-block">
-          <div class="code-label"><span>tcb_core_guard_generated.zig</span><span>Emitted Zig</span></div>
-<pre><code>pub fn Guard(comptime e: type) type {
-    return union(enum) {
-        GuardAllow: void,
-        GuardDeny: e,
-    };
-}
+          <div class="code-label"><span>Compile &amp; verify</span><span>One AST &rarr; Lean 4 + zero-alloc Zig</span></div>
+<pre><code>$ dtl-self compile \
+    application/spine_server/tcb/tcb_plugin_http.model \
+    --emit-zig \
+    --verify-run \
+    --verify-policy strict
 
-// theorem: guard_deny_absorbs
-pub const guard_deny_absorbs = .{};
-
-// theorem: guard_assoc
-pub const guard_assoc = .{};
-
-pub fn guard_then(g1: anytype, g2: @TypeOf(g1)) @TypeOf(g1) {
-    switch (g1) {
-        .GuardAllow =&gt; {
-            return g2;
-        },
-        .GuardDeny =&gt; |err| {
-            return .{ .GuardDeny = err };
-        },
-    }
-}
-
-pub fn guard_require(cond: bool, err: anytype) Guard(@TypeOf(err)) {
-    if (cond) {
-        return .GuardAllow;
-    } else {
-        return .{ .GuardDeny = err };
-    }
-}</code></pre>
+-- Result:
+-- 1. Lean 4.36.0 proves every theorem against the exact
+--    definitions (zero sorry, zero custom axioms).
+-- 2. Zig output uses stack/slice operations only (0 heap
+--    allocations, thread-safe, wasm32-freestanding ready).
+-- 3. Theorems erase to zero-sized constants in native code.
+-- 4. Build gate verifies byte-for-byte freshness between
+--    committed generated Zig and .model source.</code></pre>
         </div>
       </div>
-
-      <p>
-        The same module compiles to zero-allocation native x86_64/arm64 code and
-        <code>wasm32-freestanding</code>. Checking and codegen run via:
-      </p>
-<pre><code>dtl-self compile application/spine_server/tcb/tcb_core_guard.model \
-  --emit-zig --verify-run --verify-policy strict</code></pre>
     </div>
   </section>
 
   <section>
     <div class="container-wide">
-      <h2>Measured State (December 2026)</h2>
+      <h2>3. Declarative Domain Claims: One Source, Every Downstream Artifact</h2>
+      <p>
+        Above the compiled core, Spine models enterprise domains as typed claims. Declare an entity's
+        structure, invariants, acyclicity, statutory immutability, and tenant scope once; Spine derives
+        the PostgreSQL schema, triggers, row-level security, verification obligations, UI, Living
+        Handbook, and controlled natural language automatically:
+      </p>
+
+      <div class="code-pair">
+        <div class="code-block">
+          <div class="code-label"><span>accounts_receivable/package_claims.model</span><span>Authoritative source</span></div>
+<pre><code>  PersistedEntityClaim "customer_invoice" "ar_customer_invoices"
+, PersistedFieldClaim  "customer_invoice" "invoice_number" "required" "Text"
+, PersistedReferenceClaim "customer_invoice" "original_invoice"
+    "original_invoice_id" "ar_customer_invoices"
+
+-- Credit notes cannot form a cycle:
+, RingLoB "customer_invoice" "id" "original_invoice_id" "acyclic" []
+
+-- Enforced in PostgreSQL CHECK and checked by Z3:
+, InvariantLoB "customer_invoice" "credit_note_refs_original"
+    "invoice_type &lt;&gt; 'credit_note' OR original_invoice_id IS NOT NULL"
+
+-- Post-issuance immutability (proved by Z3 Spacer + PG trigger):
+, SettledFieldLoB "customer_invoice" "total"
+    "status" "issued|partially_paid|paid|overdue"
+
+-- Statutory retention &amp; no-delete lock:
+, RecordClassLoB "customer_invoice" "invoice_date" "fiscal_record"
+, MutabilityLoB  "customer_invoice" True False</code></pre>
+        </div>
+
+        <div class="code-block">
+          <div class="code-label"><span>Derived automatically</span><span>PostgreSQL + Proofs + CNL</span></div>
+<pre><code>-- 1. PostgreSQL DDL, triggers, CHECK &amp; RLS (schema.sql):
+CREATE TABLE ar_customer_invoices (
+  id UUID NOT NULL PRIMARY KEY,
+  invoice_number TEXT NOT NULL UNIQUE,
+  ...
+);
+-- + acyclic trigger, settled-field lock, DELETE refusal,
+--   and tenant RLS policy (100% of operational entities).
+
+-- 2. Formal checks run before package activation:
+--   * Z3: value domains, defaults, 2-trace tenant isolation
+--   * Z3 Spacer: unbounded multi-step settled-field latches
+--   * mCRL2: lifecycle deadlock-freedom &amp; role authority
+
+-- 3. Controlled Natural Language (describe.txt, 100% live):
+customer_invoice is a fiscal_record dated by invoice_date.
+customer_invoice may be updated, not deleted.
+customer_invoice relation over original_invoice_id is
+  strictly acyclic.</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container-wide">
+      <h2>Proven at Production Scale</h2>
+      <p>
+        Spine is not a benchmark language. Its compiler self-hosts completely, and the full stack
+        powers a live multi-tenant European ERP platform at
+        <a href="https://spine-software.com">spine-software.com</a> covering finance, manufacturing,
+        warehouse logistics, HR/payroll, e-commerce, ESG, and AI governance.
+      </p>
+
       <div class="facts-grid">
         <div class="fact">
           <div class="num">28 / 28</div>
-          <div class="lbl">Self-hosted Pillar-1 compiler modules at exact Gen3 == Gen4 fixed point (0 handwritten Zig files in closure)</div>
+          <div class="lbl">Self-hosted compiler modules at exact fixed point — 0 handwritten Zig files in the compiler closure</div>
         </div>
         <div class="fact">
           <div class="num">2,500+</div>
-          <div class="lbl">Strict zero-shadow Lean 4.36.0 theorems checked directly on executing compiler, TCB, and sub-server code</div>
+          <div class="lbl">Strict zero-shadow Lean 4.36.0 theorems checked directly on executing compiler, server, and engine code</div>
         </div>
         <div class="fact">
-          <div class="num">5 lanes</div>
-          <div class="lbl">Native verification engines: libz3 (+ Spacer), mCRL2, Lean 4.36.0, libhighs (probabilistic), and sorted bigraphs</div>
+          <div class="num">117</div>
+          <div class="lbl">Claim-bearing packages (72 business domains, 572 entities, 100% RLS, 40 zero-raw-SQL Engine IRs)</div>
         </div>
         <div class="fact">
-          <div class="num">0 Python</div>
-          <div class="lbl">Zero Python and zero embedded interpreter in production containers, builds, deploys, or release gates</div>
+          <div class="num">5 native</div>
+          <div class="lbl">Verification engines (Lean 4, libz3/Spacer, mCRL2, libhighs, sorted bigraphs) — 0 Java, 0 OCaml, 0 Python</div>
         </div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Component</th>
-            <th>Role</th>
-            <th>Current Implementation</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Pillar 1 — Compiler (<code>dtl-self</code>)</td>
-            <td>Compiles Tier-1 functional Spine to Zig; emits SMT-LIB2, mCRL2, and Lean 4 obligations</td>
-            <td>28 self-hosted <code>.model</code> modules; supports GADTs, QTT (<code>{0}</code>/<code>{1}</code>/<code>{?}</code>), path-sensitive <code>TRefine</code>, opaque exports, and type classes</td>
-          </tr>
-          <tr>
-            <td>Runtime &amp; TCB Kernels</td>
-            <td>Executes native server, ABI v9 plugins, worker, and WASM client</td>
-            <td>Legacy 21.9K-LOC graph interpreter retired; 99 <code>tcb/</code> kernels and 24 <code>sub_server/</code> modules compiled from verified Spine into thin Zig OS/FFI shells</td>
-          </tr>
-          <tr>
-            <td>Pillar 3 — Packages &amp; Claims</td>
-            <td>Declarative domain models, SQL engines, indexes, UI, and algebraic/effect suites</td>
-            <td>117 claim-bearing packages (40 with closed, zero-raw-SQL Claim Engine IR) powering <a href="https://spine-software.com">spine-software.com</a></td>
-          </tr>
-          <tr>
-            <td>Verification Stack</td>
-            <td>Fail-closed checks at compile time, package fit time, and live DB probe time</td>
-            <td>In-process <code>libz3</code>/Spacer, native <code>mCRL2</code> (<code>pbessolve</code>), Lean 4.36.0, <code>libhighs</code> DTMC/MDP, pure-Spine sorted bigraphs — zero Java, zero OCaml</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section>
-    <div class="container-wide">
-      <h2>What Changed Since April 2026</h2>
-      <p>
-        An earlier version of this website mixed real compiler code with exploratory designs (Java TLA+,
-        PRISM, OCaml BigraphER, an embedded graph interpreter, and speculative prose). Over the past
-        eight months we narrowed the language boundary sharply:
-      </p>
-      <ul>
-        <li><strong>Split compiled code from declarative claims.</strong> The compiler compiles a focused functional/dependently-refined core to Zig; business schemas, workflows, SQL engines, and deployment topology live in declarative claim tiers rather than ad-hoc language keywords.</li>
-        <li><strong>Retired the interpreter and Python build glue.</strong> The legacy 21.9K-LOC UMC graph interpreter and all production/build Python scripts were deleted in favor of native compiled binaries.</li>
-        <li><strong>Replaced external Java/OCaml verifiers.</strong> Multi-step symbolic invariants run on in-process <code>libz3</code>/Spacer, probabilistic SLA queues on <code>libhighs</code>, and deployment enclave checks on a Lean-proved sorted bigraph engine in pure Spine.</li>
-        <li><strong>Eliminated "twin proofs."</strong> After an internal December 2026 audit flagged standalone toy proofs beside unverified Zig, we moved server security and protocol policies into compiled Spine TCB kernels so Lean proves the code that actually runs.</li>
-      </ul>
-    </div>
-  </section>
-
-  <section>
-    <div class="container-wide">
-      <h2>Honest Status and Current Limitations</h2>
-      <div class="note">
-        <p><strong>Not yet a standalone public 1.0 release.</strong> The compiler, runtime, and commercial ERP platform currently live in one repository while we finish extracting the public <code>spine-compiler</code> tree (tracked by a gated extraction manifest).</p>
-        <p><strong>Evolving surface syntax.</strong> Type-system features such as QTT, opaque types, and Lean extraction are live in production, but syntax and stdlib APIs are not frozen.</p>
-        <p><strong>Narrow target audience.</strong> Spine is built for long-lived systems where schema/policy invariants, multi-tenant isolation, and machine-checked state transitions matter. It is not a replacement for Python scripts, browser UI frameworks, or ecosystems that depend on tens of thousands of third-party packages.</p>
-      </div>
-      <p>
-        Spine is open-core by design: the language and compiler belong to the public ecosystem documented under
-        <a href="governance/index.html">Governance</a>, while the commercial Dutch/EU ERP platform built on top of it
-        lives at <a href="https://spine-software.com">spine-software.com</a>.
+      <p class="status-line">
+        <strong>Availability:</strong> Spine is open-core under Apache License 2.0 (see
+        <a href="governance/index.html">Governance</a>). The compiler and runtime currently share a
+        monorepo with the commercial ERP platform while standalone extraction of
+        <code>spine-compiler</code> is finalized under a verified extraction manifest; surface syntax
+        remains pre-1.0.
       </p>
     </div>
   </section>
