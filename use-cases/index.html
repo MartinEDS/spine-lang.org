@@ -3,112 +3,103 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Use Cases – Spine</title>
-  <meta name="description" content="How organizations use Spine as a specification tool — alongside existing systems and teams, without changing their stack.">
-  <!-- Open Graph -->
-  <meta property="og:title" content="Use Cases – Spine">
-  <meta property="og:description" content="How organizations use Spine as a specification tool — alongside existing systems and teams, without changing their stack.">
-  <meta property="og:type" content="article">
-  <meta property="og:url" content="https://spine-lang.org/use-cases/">
-  <meta property="og:site_name" content="Spine">
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Use Cases – Spine">
-  <meta name="twitter:description" content="How organizations use Spine as a specification tool — alongside existing systems and teams, without changing their stack.">
-  <!-- Canonical -->
+  <title>In Production — Spine</title>
+  <meta name="description" content="What actually runs on Spine today: the self-hosted compiler, 99 verified server TCB kernels, packaged sub-servers, and the spine-software.com ERP platform.">
   <link rel="canonical" href="https://spine-lang.org/use-cases/">
   <link rel="stylesheet" href="../css/style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-
-  <script type="application/ld+json">
-{
-    "@context": "https://schema.org",
-    "@type": "Article",
-    "headline": "Use Cases",
-    "description": "How organizations use Spine as a specification tool — alongside existing systems and teams, without changing their stack.",
-    "url": "https://spine-lang.org/use-cases/",
-    "publisher": {
-        "@type": "Organization",
-        "name": "Spine",
-        "url": "https://spine-lang.org"
-    }
-}
-  </script>
 </head>
 <body>
 
 <header>
-  <div class="container">
+  <div class="container-wide">
     <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
     <nav>
-      <a href="index.html" class="active">Use Cases</a>
-      <a href="../articles/index.html">Articles</a>
+      <a href="../articles/index.html">Docs</a>
+      <a href="index.html" class="active">In Production</a>
       <a href="../blog/index.html">Blog</a>
-      <a href="../ai.html">AI</a>
+      <a href="../ai.html">AI Notes</a>
       <a href="../governance/index.html">Governance</a>
-      <a href="https://discord.gg/wAAx6GMj" class="nav-discord">Discord</a>
+      <a href="https://discord.gg/wAAx6GMj">Discord</a>
     </nav>
   </div>
 </header>
 
-<main class="blog-list index-page index-page-use-cases">
-  <div class="container">
-    <div class="page-header">
-      <div class="eyebrow">Specification-first workflows</div>
-      <h1>Specify, Verify, Compare</h1>
-      <p class="page-lead">The most obvious use of Spine is to write a program and compile it to an executable. But the most compelling scenarios use Spine as a specification tool alongside your existing systems and teams, without changing your stack.</p>
-      <p class="page-lead">In each scenario below, the specification is the product. The executable is a byproduct: a reference implementation you can test against, compare with, and reason about.</p>
-    </div>
+<main>
+  <article class="container">
+    <header>
+      <h1>What Spine Runs Today</h1>
+      <p class="subtitle">Concrete systems compiled and verified with Spine as of December 2026, rather than hypothetical use-case decks.</p>
+    </header>
 
-    <section class="section-group">
-      <h2>Existing Systems</h2>
-      <p class="section-caption">You already have something running.</p>
+    <h2>1. The Self-Hosting Compiler (<code>dtl-self</code>)</h2>
+    <p>
+      The Pillar-1 compiler is 28 Spine <code>.model</code> modules covering lexing, parsing,
+      QTT usage checking, type checking, Zig code generation, optimization LP lowering, and proof
+      obligation dispatch (SMT-LIB2, mCRL2, and Lean 4.36.0).
+    </p>
+    <p>
+      There are <strong>0 handwritten Zig files</strong> in the compiler's import closure.
+      The bootstrap gate verifies an exact byte-for-byte fixed point across generations
+      (<code>Gen3 == Gen4 == committed</code>) and enforces module-boundary rules via a checked
+      extraction manifest.
+    </p>
 
-      <div class="post-item">
-        <a href="digital-twin.html">Digital Twin of an Existing System</a>
-        <p class="excerpt">Your system works, but nobody can prove why. Write a specification in Spine. The process itself reveals inconsistencies. The compiled executable becomes a digital twin you can test against.</p>
-      </div>
+    <h2>2. Verified Server and WASM Security Kernels</h2>
+    <p>
+      HTTP request parsing, outbound SSRF filtering, plugin cookie/header confinement, tenant
+      isolation verdicts, catalog execution-mode governance, and sub-server control policies live
+      in 99 <code>tcb/</code> modules and 24 <code>sub_server/</code> modules compiled directly into
+      the runtime binary and <code>spine_client.wasm</code>.
+    </p>
+    <ul>
+      <li><strong>Zero-allocation hot paths:</strong> TCB security kernels stay inside the stack/slice subset (no heap allocator calls), making them leak-free, thread-safe, and directly compilable to <code>wasm32-freestanding</code>.</li>
+      <li><strong>Arena-scoped allocating kernels:</strong> Larger planners and compilers expose a thread-local <code>_dtl_setAlloc</code> hook so each HTTP request executes in a bounded arena.</li>
+      <li><strong>Zero-shadow proofs:</strong> Lean 4.36.0 checks 2,500+ theorems directly against the exact definitions emitted to Zig (for example: rejecting duplicate <code>Content-Length</code> headers and <code>Transfer-Encoding</code> against request smuggling, blocking cloud metadata IPv4/IPv6 ranges in SSRF checks, and preventing AI agents from bypassing human-only transitions).</li>
+    </ul>
 
-      <div class="post-item">
-        <a href="regulatory-compliance.html">Regulatory Compliance as Code</a>
-        <p class="excerpt">Model what the system must do, not what it does. Encode regulations as an executable specification. Test existing systems against the rule spec. When regulations change, update the spec and re-verify.</p>
-      </div>
+    <h2>3. Packaged Spine Sub-Servers</h2>
+    <p>
+      A Spine server profile can be packaged as an Ed25519-signed bundle (<code>.spine-server.json</code>)
+      and mounted inside a host Spine server with isolated databases, content-addressed WORM storage,
+      per-instance plugin caches, and parent-attenuated capability ceilings.
+    </p>
+    <p>
+      Canary upgrades and rollbacks use linear QTT process/slot handles (<code>{1 liveSlot}</code>,
+      <code>{1 canary}</code>) and mCRL2 liveness models, while statutory retention holds are sealed
+      into signed export bundles so legal archive locks cannot be weakened across transfers.
+    </p>
 
-      <div class="post-item">
-        <a href="migration-oracle.html">Migration Oracle</a>
-        <p class="excerpt">Prove the new system does what the old one did. Specify legacy behavior in Spine before rewriting. The executable becomes the oracle — migration is complete when the new system matches the spec.</p>
-      </div>
-    </section>
+    <h2>4. Multi-Tenant ERP Platform (<a href="https://spine-software.com">spine-software.com</a>)</h2>
+    <p>
+      The primary real-world stress test of Spine is a commercial ERP platform for Dutch and European
+      manufacturing and SMBs. Across 117 claim-bearing packages (72 business-domain packages, 572
+      operational entities), declarative claims generate PostgreSQL schemas, row-level security
+      policies (100% tenant-scoped across operational entities), triggers, statutory retention locks
+      (Netherlands, Belgium, Germany), controlled natural language descriptions (100% live rule
+      coverage), UI artifacts, and living documentation.
+    </p>
+    <p>
+      Forty packages execute database-local procedural logic through a closed, zero-raw-SQL
+      Compositional Claim Engine IR (with 14 Lean-verified calculation suites covering areas such as
+      general-ledger FX conversion, Dutch WKR tax surcharges, and WIK collection fee brackets).
+      Production containers run zero Python and zero embedded interpreter.
+    </p>
 
-    <section class="section-group">
-      <h2>New Work</h2>
-      <p class="section-caption">You're building something.</p>
+    <h2>Where Spine Is Not a Good Fit</h2>
+    <ul>
+      <li><strong>General-purpose scripting and glue:</strong> Writing a 50-line CLI script is faster in Python, shell, or Go.</li>
+      <li><strong>Ecosystem-heavy applications:</strong> Spine does not yet ship a public package registry full of third-party libraries; integrating arbitrary SaaS SDKs means writing C/Zig FFI shims.</li>
+      <li><strong>Stable 1.0 API commitments:</strong> Surface syntax and compiler internals are still evolving rapidly as we prepare the standalone <code>spine-compiler</code> extraction.</li>
+      <li><strong>Browser-first interactive frontends:</strong> Spine compiles pure policy kernels to WASM, not full DOM component frameworks.</li>
+    </ul>
 
-      <div class="post-item">
-        <a href="spec-first.html">Spec-First Development</a>
-        <p class="excerpt">Write the spec once, build with the team you have. The Spine executable is the reference implementation. Your development team codes in their chosen stack and tests against it.</p>
-      </div>
-
-      <div class="post-item">
-        <a href="behavioral-contracts.html">Behavioral Contracts Between Teams</a>
-        <p class="excerpt">Agree on behavior, not just interfaces. Go beyond structural contracts like OpenAPI — specify preconditions, postconditions, and temporal constraints. Each team verifies independently.</p>
-      </div>
-
-      <div class="post-item">
-        <a href="procurement-contract.html">Specification as Procurement Contract</a>
-        <p class="excerpt">The spec is the acceptance criterion. When outsourcing development, the Spine executable settles what was specified. The vendor delivers code; you compare it against the reference.</p>
-      </div>
-    </section>
-
-    <p class="section-note">In every scenario, the specification is the product. The executable is a byproduct.</p>
-
-  </div>
+  </article>
 </main>
 
 <footer>
-  <div class="container">
-    <a href="https://discord.gg/wAAx6GMj">Discord</a> · &copy; 2026 Spine. All rights reserved.
+  <div class="container-wide">
+    <span>Spine Language · <a href="https://spine-software.com">spine-software.com</a></span>
+    <span><a href="../llms.txt">llms.txt</a> · <a href="https://discord.gg/wAAx6GMj">Discord</a> · &copy; 2026 Spine</span>
   </div>
 </footer>
 

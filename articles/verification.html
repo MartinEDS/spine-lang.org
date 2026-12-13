@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zero-Shadow Verification Stack — Spine</title>
+  <meta name="description" content="How Spine verifies types, policies, multi-step state invariants, workflows, probabilistic SLAs, and deployment enclaves using Z3/Spacer, mCRL2, Lean 4.36.0, HiGHS, and sorted bigraphs.">
+  <link rel="canonical" href="https://spine-lang.org/articles/verification.html">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="container-wide">
+    <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
+    <nav>
+      <a href="index.html" class="active">Docs</a>
+      <a href="../use-cases/index.html">In Production</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../ai.html">AI Notes</a>
+      <a href="../governance/index.html">Governance</a>
+      <a href="https://discord.gg/wAAx6GMj">Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article class="container">
+    <header>
+      <h1>Zero-Shadow Verification Across Four Stages</h1>
+      <div class="meta">Docs 3/4 · Formal Verification</div>
+      <p class="subtitle">Fail-early type encodings, five native solver lanes with zero Java or OCaml, and strict anti-cheat rules.</p>
+    </header>
+
+    <p>
+      Spine organizes verification by failure latency: catch everything possible at Stage 0 in
+      ~50ms, run cross-package algebraic/consistency laws at Stage 1, dispatch semantic and
+      multi-step proofs to native C/C++/Lean solvers at Stage 2, and validate the compiled binaries
+      and generated SQL against live PostgreSQL at Stage 3.
+    </p>
+
+    <h2>The Four Verification Stages</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Stage</th>
+          <th>Tooling</th>
+          <th>What Fails Here</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Stage 0 (~50ms)</td>
+          <td><code>dtl-self check --strict-types</code> (+ call-site Z3 <code>TRefine</code>)</td>
+          <td>Indexed GADTs, linear/affine/erased QTT (<code>{1}</code>/<code>{?}</code>/<code>{0}</code>), sealed opaque types, strict positivity, structural termination (<code>total</code>), cross-module exhaustiveness, numeric and QF_SLIA string refinements</td>
+        </tr>
+        <tr>
+          <td>Stage 1 (1–15s)</td>
+          <td><code>dtl check-laws</code>, <code>dtl verify-deploy</code>, <code>dtl check-guidance</code></td>
+          <td>Pure-Spine cross-claim consistency laws (including cycle/join-path coherence, retention class parity, Engine IR static laws <code>ENG1..ENG11</code>, deploy budget laws, and UI/i18n parity)</td>
+        </tr>
+        <tr>
+          <td>Stage 2 (2–30s)</td>
+          <td>Five native solver engines (fail-closed, 120s hard timeout)</td>
+          <td>Zero-shadow Lean 4.36.0 proofs, single-state and multi-step symbolic invariants, lifecycle liveness and fairness, probabilistic queue SLAs, and deployment enclave topology</td>
+        </tr>
+        <tr>
+          <td>Stage 3 (10–90s)</td>
+          <td><code>spine-probe {db,http,scenarios,sub-server,engine-ir}</code></td>
+          <td>Live PostgreSQL trigger/RLS enforcement, differential checks, multi-instance HTTP E2E, and compiler/generator TCB soundness</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Five Native Verification Engines (Zero Java, Zero OCaml)</h2>
+    <p>
+      Earlier designs planned to shell out to Java (TLA+/TLC, PRISM) and OCaml (BigraphER).
+      We replaced all three with focused pure-Spine verifiers compiled to native Zig on top of
+      solvers already linked into the runtime:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Engine</th>
+          <th>Substrate</th>
+          <th>Properties Checked</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Lean 4.36.0 (Zero-Shadow)</td>
+          <td>Native Lean 4 kernel (<code>--verify-policy strict</code>)</td>
+          <td>2,500+ theorems directly on executing compiler, TCB, sub-server, and Engine IR functions; Tier-11 domain algebras; auto-synthesized isolation/immutability certificates</td>
+        </tr>
+        <tr>
+          <td>Z3 SMT + TLA+-Class Symbolic</td>
+          <td>In-process <code>libz3</code> + Spacer (IC3/PDR CHC)</td>
+          <td>Value-domain inhabitation, default satisfaction, 2-trace tenant non-interference, EUF join-path coherence, plus unbounded multi-step BMC / <em>k</em>-induction over <code>BalancedSumLoB</code> and <code>SettledFieldLoB</code> latches</td>
+        </tr>
+        <tr>
+          <td>mCRL2 + Fairness Liveness</td>
+          <td>Native C++ <code>mcrl22lps</code> / <code>lps2pbes</code> / <code>pbessolve</code> + Spine Emerson-Lei SCC</td>
+          <td>Modal &mu;-calculus deadlock freedom, exit reachability, role authority, multi-entity workflow composition, canary upgrade safety, and weak/strong fairness liveness</td>
+        </tr>
+        <tr>
+          <td>PRISM-Class Probabilistic</td>
+          <td>Lean-proved Spine DTMC/MDP + <code>libhighs</code> (C++ LP)</td>
+          <td>Bounded/unbounded reachability and SLA probability bounds over operational work queues (e.g., Peppol e-invoicing, VoP checks, payroll tax filings, 72h AP queues)</td>
+        </tr>
+        <tr>
+          <td>Sorted Bigraph Topology</td>
+          <td>Pure Lean-proved Spine (Archibald &amp; Sevegnani algebra)</td>
+          <td>Live <code>DeployClaim</code> and sub-server enclave containment (<code>Host &rarr; ServiceUnit / SubServer &rarr; Package &rarr; Plugin / Worker / Volume / Secret</code>), secret isolation, and rewrite-plan safety</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Anti-Cheat and Zero-Twin Rules</h2>
+    <p>
+      Formal verification fails silently if proofs drift from production code or pass vacuously.
+      Four permanent gates enforce honesty:
+    </p>
+    <ol>
+      <li><strong>Zero-Twin Law:</strong> Every TCB or sub-server proof module must compile via <code>dtl-self --emit-zig</code> into the production binary, and the superseded hand-written Zig must be deleted.</li>
+      <li><strong>Byte-Exact Freshness:</strong> <code>zig build test-tcb-kernels</code> re-runs <code>dtl-self --emit-zig</code> and checks byte equality against every committed <code>*_generated.zig</code> file.</li>
+      <li><strong>Strict Lean Policy:</strong> <code>--verify-policy strict</code> fails closed on <code>sorry</code>, custom axioms, missing solvers, timeouts, or unlowered theorem headers.</li>
+      <li><strong>Mandatory Negative Fixtures:</strong> Every Stage-0 type encoding and verification lane ships negative fixtures (<code>neg_*.model</code>) verified to be <em>rejected</em> with the expected diagnostic.</li>
+    </ol>
+
+    <nav class="post-nav">
+      <a href="architecture.html">&larr; Three Pillars &amp; Tiers</a>
+      <a href="claims-and-engines.html">Next: Claims &amp; Engine IR &rarr;</a>
+    </nav>
+  </article>
+</main>
+
+<footer>
+  <div class="container-wide">
+    <span>Spine Language · <a href="https://spine-software.com">spine-software.com</a></span>
+    <span><a href="../llms.txt">llms.txt</a> · <a href="https://discord.gg/wAAx6GMj">Discord</a> · &copy; 2026 Spine</span>
+  </div>
+</footer>
+
+</body>
+</html>

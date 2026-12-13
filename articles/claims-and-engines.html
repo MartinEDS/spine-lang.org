@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claims as Source of Truth and Engine IR — Spine</title>
+  <meta name="description" content="How Tier-3 Spine claims compile into PostgreSQL schemas, row-level security, Lean-proved SQL functions, binary catalogs, UI, and controlled natural language.">
+  <link rel="canonical" href="https://spine-lang.org/articles/claims-and-engines.html">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="container-wide">
+    <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
+    <nav>
+      <a href="index.html" class="active">Docs</a>
+      <a href="../use-cases/index.html">In Production</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../ai.html">AI Notes</a>
+      <a href="../governance/index.html">Governance</a>
+      <a href="https://discord.gg/wAAx6GMj">Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article class="container">
+    <header>
+      <h1>Claims as Source of Truth and Compositional Engine IR</h1>
+      <div class="meta">Docs 4/4 · Pillar-3 Declarative Layer</div>
+      <p class="subtitle">Replacing handwritten SQL migrations, duplicated authorization checks, and stale docs with one typed claim graph.</p>
+    </header>
+
+    <p>
+      In conventional business applications, every domain fact is restated in five places: SQL
+      migrations, application models, frontend forms, documentation, and AI system prompts.
+      Spine's Tier-3 claim layer makes typed Spine values the single authoritative source and
+      projects each downstream artifact mechanically.
+    </p>
+
+    <h2>One Fact, One Home</h2>
+    <p>
+      The self-modeled metamodel (<code>runtime_claim_metamodel.model</code>) separates facts by
+      the <em>delete test</em> — remove a fact and observe what changes:
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Claim Tier</th>
+          <th>What It Declares</th>
+          <th>Projected Artifacts</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>CNLClaim</code></td>
+          <td>What exists: entities, typed fields, foreign references, value-type refinements</td>
+          <td>Structural DDL, PostgreSQL <code>CHECK</code> constraints, base lexicon</td>
+        </tr>
+        <tr>
+          <td><code>LoBClaim</code></td>
+          <td>Business requirements: uniqueness, defaults, numbering, lifecycles, role/human-only gates, mutability, statutory retention, RLS, join-path coherence, ring acyclicity, commands &amp; jobs</td>
+          <td>Triggers, PostgreSQL RLS policies, statutory delete locks, write-time multi-hop BOM cycle rejection, <code>catalog.bin</code>, <code>describe.txt</code></td>
+        </tr>
+        <tr>
+          <td><code>EngineClaim</code></td>
+          <td>How database-local pure calculations, views, recursive CTEs, and transactional commands execute (closed 3-layer AST, zero raw SQL)</td>
+          <td><code>security_invoker</code> PostgreSQL views and functions + Lean 4.36.0 DML legality and arithmetic proofs</td>
+        </tr>
+        <tr>
+          <td><code>AccessPathClaim</code></td>
+          <td>Physical storage and lookup: B-tree, partial, expression, and fiber indexes</td>
+          <td>Separable physical migration lane (<code>migrations/physical/</code>) — guaranteed to reject nothing the structural lane permits</td>
+        </tr>
+        <tr>
+          <td><code>UIClaim</code> &amp; <code>DesignClaim</code></td>
+          <td>Labels, pickers, localized en/nl Living Handbook guidance, semantic visual tokens</td>
+          <td>Document views, Living Handbook, CSS tokens (checked for 100% reference &amp; translation parity)</td>
+        </tr>
+        <tr>
+          <td><code>DeployClaim</code>, <code>EffectClaim</code>, <code>AlgebraClaim</code>, <code>ScenarioClaim</code></td>
+          <td>Build/deploy enclaves, per-operation capability/reversibility envelopes, algebraic laws, executable acceptance &amp; security scenarios</td>
+          <td>Dockerfiles, Caddyfiles, <code>catalog.bin</code> capability masks, Lean 4 proof suites, <code>spine-probe scenarios</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Closing the Handwritten-SQL Escape Hatch</h2>
+    <p>
+      Schema DDL is easy to generate; procedural database logic (double-entry journal validation,
+      tax-box rollups, WKR surcharges, WIK collection fee brackets, BOM explosion, SEPA VoP batch
+      gates) is where teams normally fall back to raw SQL strings.
+    </p>
+    <p>
+      Spine's <strong>Compositional Claim Engine IR</strong> (<code>lob_engine_ir.model</code>)
+      eliminates raw SQL templates with three closed, strictly positive AST layers:
+    </p>
+    <ol>
+      <li><strong>Layer A (<code>EngPureFn</code>):</strong> Pure arithmetic/conditional functions lowered both to SQL and to Lean 4.36.0 for zero-shadow proofs (currently 14 Lean-verified engine suites).</li>
+      <li><strong>Layer B (<code>EngView</code> / <code>EngRecCte</code>):</strong> Declarative <code>security_invoker = true</code> relational views and bounded recursive CTEs (checked by static law <code>ENG11</code> against <code>RingLoB</code> acyclicity so non-idempotent rollups such as BOM explosions terminate).</li>
+      <li><strong>Layer C (<code>EngProc</code> / <code>EngCommand</code>):</strong> Loop-free transactional procedures checked by <code>ENG1..ENG10</code> and Lean DML legality theorems (forbidding illegal updates to immutable or statutory records).</li>
+    </ol>
+    <p>
+      Forty packages currently compile through Engine IR, with zero bespoke command or job HTML/JSON
+      SQL templates remaining in the generic server runtime.
+    </p>
+
+    <h2>Documentation and AI Context Are Projections, Not Tiers</h2>
+    <p>
+      There is no separate documentation tier. <code>COMMENT ON TABLE</code>,
+      <code>COMMENT ON COLUMN</code>, <code>COMMENT ON INDEX</code>, the web Living Handbook, and
+      the controlled natural language file <code>describe.txt</code> are all projected directly from
+      the active claims. All 82 live <code>LoBClaim</code> constructors and 9 live
+      <code>CNLClaim</code> constructors now verbalize with 100% lockstep parity enforced by
+      <code>spine-probe vocab</code> across all 117 packages.
+    </p>
+
+    <nav class="post-nav">
+      <a href="verification.html">&larr; Verification Stack</a>
+      <a href="../blog/02-from-twin-proofs-to-proving-the-running-server.html">Read the Dec 2026 Engineering Update &rarr;</a>
+    </nav>
+  </article>
+</main>
+
+<footer>
+  <div class="container-wide">
+    <span>Spine Language · <a href="https://spine-software.com">spine-software.com</a></span>
+    <span><a href="../llms.txt">llms.txt</a> · <a href="https://discord.gg/wAAx6GMj">Discord</a> · &copy; 2026 Spine</span>
+  </div>
+</footer>
+
+</body>
+</html>

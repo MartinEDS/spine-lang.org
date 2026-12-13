@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Language Tour — Spine</title>
+  <meta name="description" content="Real compiling Spine syntax: data, enum, record, type classes, QTT ({0}, {1}, {?}), opaque exports, Z3 refinements, inline Lean 4 proofs, and Zig output.">
+  <link rel="canonical" href="https://spine-lang.org/articles/language-tour.html">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="container-wide">
+    <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
+    <nav>
+      <a href="index.html" class="active">Docs</a>
+      <a href="../use-cases/index.html">In Production</a>
+      <a href="../blog/index.html">Blog</a>
+      <a href="../ai.html">AI Notes</a>
+      <a href="../governance/index.html">Governance</a>
+      <a href="https://discord.gg/wAAx6GMj">Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article class="container">
+    <header>
+      <h1>Language Tour</h1>
+      <div class="meta">Docs 1/4 · Pillar-1 Compiled FLP</div>
+      <p class="subtitle">Every code block below is taken verbatim from compiling <code>.model</code> files in the repository.</p>
+    </header>
+
+    <h2>1. Modules, Enums, Records, and Algebraic Data Types</h2>
+    <p>
+      Tier-1 Spine is a strict, statically typed functional language. Modules import explicit symbol
+      lists, define closed <code>enum</code>, <code>record</code>, and polymorphic <code>data</code>
+      types, and dispatch through exhaustive <code>case</code> expressions.
+    </p>
+
+    <div class="code-block">
+      <div class="code-label"><span>application/spine_server/tcb/tcb_http_framing.model</span><span>Enums &amp; records</span></div>
+<pre><code>module Application.SpineServer.Tcb.TcbHttpFraming where
+
+import application.spine_server.tcb.tcb_core_ascii (byte_at, ascii_lower, b_space, b_tab)
+
+enum ContentLengthState =
+    CLNone
+  | CLValid
+  | CLInvalid
+  | CLConflict
+
+enum FrameKind =
+    FrameNeedMore
+  | FrameComplete
+  | FrameTooLarge
+  | FrameMalformed
+
+record FrameDecision where
+  kind: FrameKind
+  total_len: Int</code></pre>
+    </div>
+
+    <p>
+      In Zig output, an <code>enum</code> lowers to a native Zig <code>enum</code>, a
+      <code>record</code> lowers to a <code>struct</code>, and a polymorphic <code>data</code>
+      declaration lowers to a comptime-parameterized <code>union(enum)</code>.
+    </p>
+
+    <h2>2. Type Classes (Specialized in Zig and Lowered to Lean 4)</h2>
+    <p>
+      Pillar-1 compiles constrained type classes by call-site specialization in Zig (zero vtable
+      overhead) and lowers the same <code>class</code> and <code>instance</code> definitions natively
+      to Lean 4.36.0.
+    </p>
+
+    <div class="code-block">
+      <div class="code-label"><span>application/spine_server/tcb/tcb_core_lattice.model</span><span>Type class &amp; combinators</span></div>
+<pre><code>class Ranked a where
+  rank_of : a -&gt; Int
+
+rank_le : Ranked a =&gt; a -&gt; a -&gt; Bool
+rank_le x y = rank_of x &lt;= rank_of y
+
+rank_join : Ranked a =&gt; a -&gt; a -&gt; a
+rank_join x y = if rank_of x &gt;= rank_of y then x else y
+
+rank_meet : Ranked a =&gt; a -&gt; a -&gt; a
+rank_meet x y = if rank_of x &lt;= rank_of y then x else y</code></pre>
+    </div>
+
+    <h2>3. Quantitative Type Theory (<code>{0}</code>, <code>{1}</code>, <code>{?}</code>) and Opaque Exports</h2>
+    <p>
+      The Pillar-1 type checker enforces the usage semiring <code>{UZero, UAffine, UOne, UOmega}</code>
+      defined in <code>architecture/compiler/usage.model</code>:
+    </p>
+    <ul>
+      <li><code>{0 x}</code> — <strong>erased witness</strong>: carries compile-time authority with zero runtime bytes and is dropped at call sites during Zig codegen.</li>
+      <li><code>{1 x}</code> — <strong>linear resource</strong>: must be consumed <em>exactly once</em> along every branch of an <code>if</code> or <code>case</code> expression (prevents leaked DB transactions, OS child processes, or double-swapped handles).</li>
+      <li><code>{? x}</code> — <strong>affine token</strong>: used at most once (may be dropped on error paths, cannot be replayed or aliased).</li>
+      <li><code>export (TypeName)</code> — <strong>sealed opaque export</strong>: callers outside the module can pass values of <code>TypeName</code> but cannot invoke its constructors directly.</li>
+    </ul>
+
+    <div class="code-block">
+      <div class="code-label"><span>application/spine_server/sub_server/sub_server_canary_qtt.model</span><span>Opaque + QTT + Z3 QF_SLIA</span></div>
+<pre><code>module application.spine_server.sub_server.sub_server_canary_qtt
+
+export (AdminUpgradeAuth, VerifiedBundleToken, CanaryProcHandle, LiveSlotHandle)
+
+data AdminUpgradeAuth = AdminUpgradeAuth
+data VerifiedBundleToken = VerifiedBundleToken String
+data CanaryProcHandle = CanaryProcHandle Int Int
+data LiveSlotHandle = LiveSlotHandle Int Int
+
+data CanaryUpgradeResult =
+  | CanaryUpgraded LiveSlotHandle Int
+  | CanaryRolledBack LiveSlotHandle Int
+
+-- Z3 QF_SLIA string-charset refinement checked at compile time:
+function canaryHealthProbeRoute : {p : String | is_url_path(p)} -&gt; String
+canaryHealthProbeRoute p = p
+
+-- Affine `{? sigHex}`: drop-safe on mismatch, cannot be replayed.
+function proveVerifiedBundle : Bool -&gt; String -&gt; String -&gt; Maybe VerifiedBundleToken
+proveVerifiedBundle shaOk expectedPub {? sigHex} =
+  if not shaOk then Nothing
+  else if length expectedPub == 64 &amp;&amp; length sigHex == 128
+       then Just (VerifiedBundleToken expectedPub)
+       else Nothing
+
+-- Both `{1 liveSlot}` and `{1 canary}` must be consumed once on every branch.
+function executeLinearCanaryCycle : AdminUpgradeAuth -&gt; LiveSlotHandle -&gt; CanaryProcHandle -&gt; Bool -&gt; CanaryUpgradeResult
+executeLinearCanaryCycle auth {1 liveSlot} {1 canary} probeOk =
+  let _ = auth
+  in if probeOk then commitCanarySwap auth liveSlot canary
+     else rollbackFailedCanary liveSlot canary</code></pre>
+    </div>
+
+    <h2>4. Refinement Types Discharged by Z3</h2>
+    <p>
+      Refinement types (<code>{x : T | P}</code>) generate SMT-LIB2 obligations discharged by Z3
+      during compilation, including numeric inequalities, path-sensitive <code>if</code>-guard
+      strengthening, and QF_SLIA string-charset predicates such as <code>is_url_path</code> and
+      <code>is_sql_ident</code>. A call like <code>pluginCheckedRoute "/api/lob/instance"</code>
+      compiles cleanly; passing a path containing spaces, <code>..</code>, or missing leading
+      <code>/</code> fails at Stage 0.
+    </p>
+
+    <h2>5. Zero-Shadow Inline Lean 4.36.0 Proofs</h2>
+    <p>
+      Theorems live alongside the functions they prove. When invoked with
+      <code>--verify-run --verify-policy strict</code>, <code>dtl-self</code> projects the module
+      and its transitive imports into a Lean 4.36.0 file and runs the Lean kernel directly.
+      There is no shadow copy to drift: the emitted Zig and the checked Lean come from the same AST.
+    </p>
+
+    <div class="code-block">
+      <div class="code-label"><span>application/spine_server/tcb/tcb_http_framing.model</span><span>Inline Lean 4 proofs</span></div>
+<pre><code>-- ASCII case-folding is idempotent across all byte values.
+theorem ascii_lower_idempotent : forall (c : Int) -&gt; ascii_lower_cp (ascii_lower_cp c) == ascii_lower_cp c
+  by lean
+    intro c
+    simp [ascii_lower_cp, ascii_lower]
+    omega
+
+-- Duplicate Content-Length headers always transition to CLConflict (RFC 9112 §6.3).
+theorem duplicate_cl_conflicts : forall (v : Int) -&gt; merge_cl_state CLValid v == CLConflict
+  by lean
+    intro v
+    rfl</code></pre>
+    </div>
+
+    <h2>6. Memory Model in Generated Zig</h2>
+    <p>
+      Compiled Zig modules operate in two modes:
+    </p>
+    <ul>
+      <li><strong>Zero-allocation kernels:</strong> Hot-path security kernels restrict themselves to stack values and input string slices. Because Zig compiles helpers lazily, allocator helpers are never referenced — guaranteeing zero leaks, thread safety, and <code>wasm32-freestanding</code> compatibility.</li>
+      <li><strong>Caller-arena kernels:</strong> Allocating modules expose <code>pub fn _dtl_setAlloc(?std.mem.Allocator) ?std.mem.Allocator</code> (propagated transitively into imported Spine modules), allowing an HTTP handler or worker pass to bind a per-request arena and free everything on return.</li>
+    </ul>
+
+    <h2>CLI Commands</h2>
+<pre><code># Type-check strictly (forbids implicit TAny escapes)
+dtl-self check --strict-types path/to/module.model
+
+# Emit Zig and verify all Lean 4 / Z3 proof obligations strictly
+dtl-self compile path/to/module.model --emit-zig --verify-run --verify-policy strict
+
+# Compile a flat-module ABI v9 native plugin (.so)
+dtl-self compile plugin.model --flat-modules --extern-host ../plugin_host_shim.zig -o plugin.zig</code></pre>
+
+    <nav class="post-nav">
+      <a href="index.html">&larr; All Docs</a>
+      <a href="architecture.html">Next: Three Pillars &amp; Tiers &rarr;</a>
+    </nav>
+  </article>
+</main>
+
+<footer>
+  <div class="container-wide">
+    <span>Spine Language · <a href="https://spine-software.com">spine-software.com</a></span>
+    <span><a href="../llms.txt">llms.txt</a> · <a href="https://discord.gg/wAAx6GMj">Discord</a> · &copy; 2026 Spine</span>
+  </div>
+</footer>
+
+</body>
+</html>
