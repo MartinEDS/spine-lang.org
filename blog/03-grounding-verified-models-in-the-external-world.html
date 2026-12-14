@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Closing the Correspondence Gap: Grounding Verified Models in the External World — Spine Blog</title>
+  <meta name="description" content="Internal consistency (|- ) proves a model obeys its own rules, not that it matches the real world (|= ). How Spine pins real tax rules, binding tables, XSDs, and statutes as verifiable claims — and what broke the first time we ran them against our Lean-proved ERP.">
+  <link rel="canonical" href="https://spine-lang.org/blog/03-grounding-verified-models-in-the-external-world.html">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="container-wide">
+    <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
+    <nav>
+      <a href="../articles/index.html">Docs</a>
+      <a href="../use-cases/index.html">Where It Fits</a>
+      <a href="index.html" class="active">Blog</a>
+      <a href="../ai.html">AI Engineering</a>
+      <a href="../governance/index.html">Governance</a>
+      <a href="https://discord.gg/wAAx6GMj">Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article class="container">
+    <header>
+      <h1>Closing the Correspondence Gap: Grounding Verified Models in the External World</h1>
+      <div class="meta">December 14, 2026 · Architecture &amp; Verification</div>
+      <p class="subtitle">Our models were internally consistent and Lean-proved — and immediately failed 0/2,465 against the Dutch tax authority's 2026 payroll table and all three financial XSDs. Here is how we built self-grounding into Spine.</p>
+    </header>
+
+    <p>
+      In <a href="02-from-twin-proofs-to-proving-the-running-server.html">Closing the Shadow-Model Gap</a>,
+      we described how Spine eliminates drift between proofs and production binaries by compiling
+      Lean-verified kernels directly to Zig and running five native solvers over the live claim
+      graph. That closes the gap between <em>specification</em> and <em>implementation</em>:
+      internal coherence (<code>&#x22A2;</code>).
+    </p>
+
+    <p>
+      Then we asked a blunter question: <strong>we know our models are internally consistent, but
+      do they correspond to the external world (<code>&#x22A8;</code>)?</strong>
+    </p>
+
+    <p>
+      In accounting, payroll, insurance, and auditing, the external world is not vague. It ships as
+      concrete normative documents: tax calculation specifications, parameter workbooks, legally
+      binding withholding tables, official XML schemas (XSDs), consolidated statutes, and insurance
+      policy wordings. A model can be mathematically airtight — non-negative, deadlock-free,
+      tenant-isolated, Lean-proved — and still deduct the wrong amount of wage tax or emit an
+      audit file that the tax inspector's validator rejects on line 14.
+    </p>
+
+    <h2>What Broke the Moment Our Green Models Met Reality</h2>
+    <p>
+      Before designing any framework, we downloaded real public-domain 2026 Dutch and European
+      normative artifacts — the Belastingdienst <em>Rekenvoorschriften</em> PDF, its official
+      <code>.xlsx</code> parameter annex, the binding 2,465-row monthly payroll table, the XAF 3.2
+      / ISO 20022 SEPA <code>pain.001</code> / OASIS UBL 2.1 XSDs, and consolidated statutory XML
+      from KOOP (<em>WBRV</em>, <em>AWR</em> art. 52, <em>BW Boek 7</em>) — and ran them against
+      our already-passing, formally verified PostgreSQL functions.
+    </p>
+    <p>
+      The results were humbling and immediately useful:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Verified Model</th>
+          <th>Internal Status Before Probe</th>
+          <th>What the External World Caught</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>payroll_nl_loonheffing_monthly</code></td>
+          <td>Lean 4.36.0 + Z3 + PG green</td>
+          <td><strong>0 / 2,465</strong> exact rows against the 2026 binding monthly table (up to &euro;61.75/month off): stale 2025 brackets and missing mandatory <code>verrekende arbeidskorting</code> topping-off order</td>
+        </tr>
+        <tr>
+          <td><code>gl_export_xaf_32_xml</code> (XAF 3.2)</td>
+          <td>Engine IR + PG tests green</td>
+          <td>Failed <code>XmlAuditfileFinancieel3.2.xsd</code> on 5 counts: 36-char UUID overflowing <code>maxLength=35</code>, missing mandatory <code>&lt;companyName&gt;</code>/<code>&lt;taxRegistrationCountry&gt;</code>/<code>&lt;taxRegIdent&gt;</code>, raw <code>'general'</code> journal type instead of XAF enum, missing <code>&lt;docRef&gt;</code>/<code>&lt;effDate&gt;</code> on lines</td>
+        </tr>
+        <tr>
+          <td><code>bp_export_sepa_pain001_xml</code> (SEPA)</td>
+          <td>Engine IR + VoP tests green</td>
+          <td>Failed <code>pain.001.001.09.xsd</code>: missing mandatory <code>&lt;DbtrAgt&gt;</code> before <code>&lt;CdtTrfTxInf&gt;</code> (while live PG <em>disproved</em> a false assumption we had made from mock XML about <code>&lt;CreDtTm&gt;</code>)</td>
+        </tr>
+        <tr>
+          <td><code>tf_export_ubl_invoice_xml</code> (UBL 2.1)</td>
+          <td>Engine IR + PG tests green</td>
+          <td>Failed OASIS <code>UBL-Invoice-2.1.xsd</code>: missing mandatory <code>&lt;cac:TaxScheme&gt;</code> child inside <code>&lt;cac:PartyTaxScheme&gt;</code></td>
+        </tr>
+        <tr>
+          <td><em>WBRV</em>, <em>AWR</em> art. 52, <em>BW 7</em></td>
+          <td>Domain claims + RLS green</td>
+          <td>Surfaced concrete statutory carveouts missing from the models: composite <em>pakketpolis</em> partial IPT exemptions, the paper balance-sheet/P&amp;L original-retention carveout in <em>AWR</em> art. 52 lid 5, and explicit employee opt-in consent for electronic payslips in <em>BW 7:626 lid 4</em></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      Running real payroll formulas through Lean also exposed a silent bug in our own SQL-to-Lean
+      lowering (<code>BiFloor</code> and <code>BiCeil</code> had been stubbed to <code>"0"</code>).
+      External grounding didn't just catch domain bugs — it stress-tested our verification stack
+      itself.
+    </p>
+
+    <h2>Treating Normative Grounding as First-Class Spine Claims</h2>
+    <p>
+      Rather than writing one-off test scripts in Python, we added a declarative
+      <code>NormativeClaim</code> ADT (<code>normative_claim_types.model</code>) and a native
+      subcommand, <code>spine-probe normative</code>, built around five explicit claim constructors:
+    </p>
+
+    <pre><code>data NormativeClaim
+  = NormSourceBundleClaim  -- logical publication, edition, effective_from..to, license, legal precedence
+  | NormArtifactClaim      -- immutable pinned file: format/normalizer, path, canonical URI, SHA-256
+  | NormProvisionClaim     -- addressable clause: anchor, verbatim quote, disposition, enforcement depth
+  | NormDerivationClaim    -- explicit link from clause -&gt; (package, .model file, symbol, grade, trace)
+  | NormOracleClaim        -- executable external oracle against live PostgreSQL / XLSX / XSD</code></pre>
+
+    <p>
+      Four design choices make this a genuine self-check rather than a compliance checklist:
+    </p>
+    <ol>
+      <li>
+        <strong>Bidirectional coverage (Document &rarr; Model and Model &rarr; Document):</strong>
+        A model can easily link every function to <em>some</em> clause while silently ignoring half
+        the statute. Every source bundle carries a Provision Ledger classifying clauses as
+        <code>NormRealized</code>, <code>NormPartial</code>, <code>NormOutOfScope</code>,
+        <code>NormInformative</code>, or <code>NormUnmapped</code>. Static laws
+        <code>NL1..NL5</code> forbid claiming <code>NormRealized</code> with
+        <code>NormDepthNone</code>, forbid claiming <code>NormGradeOracleVerified</code> without an
+        executable <code>NormOracleClaim</code>, and require explicit exclusion notes on every
+        <code>NormPartial</code> or <code>NormOutOfScope</code> clause — backed by built-in
+        negative self-tests that fail if the laws ever weaken.
+      </li>
+      <li>
+        <strong>Cryptographic pinning with clean licensing lanes:</strong> Public-domain statutes,
+        tax tables, and XSDs live pinned by SHA-256 under <code>normative/sources/</code> and fail
+        closed if missing or altered. Copyrighted or tenant-private documents — such as commercial
+        Dutch AVB corporate liability policy wordings — use <code>NormLicensedLocal</code> under a
+        gitignored <code>normative/local/</code> directory: verified byte-exact when present
+        locally, explicitly reported as deferred in public checkouts, with zero redistribution risk.
+      </li>
+      <li>
+        <strong>Deterministic normalizers for messy real-world formats:</strong> Verbatim quotes
+        fail unless you handle how normative documents actually arrive. PDFs from
+        <code>pdftotext</code> inject UTF-8 soft hyphens (<code>U+00AD</code>) and non-breaking
+        spaces; Belastingdienst <code>.xlsx</code> cells carry IEEE-754 float noise
+        (<code>0.35749999999999998</code>, <code>8.3239999999999995E-2</code>) and scale
+        percentages as decimals while the companion PDF divides by 100; KOOP BWB XML embeds
+        <code>&lt;meta-data&gt;</code> nodes inside articles and reuses
+        <code>bwb-ng-variabel-deel</code> on <code>&lt;intref&gt;</code> cross-references;
+        EUR-Lex HTML wraps GDPR articles in nested <code>&lt;div class="eli-subdivision" id="art_N"&gt;</code>
+        blocks. Every quote verification run also flips a byte in a matched quote to verify that
+        tampered quotes are actually rejected.
+      </li>
+      <li>
+        <strong>Independent live oracles that break circular self-approval:</strong> An oracle
+        never re-checks a mock; it extracts the <em>actual projected PostgreSQL DDL and functions</em>
+        from the package's structural migration, loads them into an isolated temporary schema via
+        <code>libpq</code>, and runs them against the pinned external truth — binding tables,
+        <code>.xlsx</code> sheets, or <code>xmllint --schema</code>.
+      </li>
+    </ol>
+
+    <h2>Making XSD Defects Unrepresentable — in Spine + Lean</h2>
+    <p>
+      Patching three XML exporters by hand would fix today's bugs and leave the door open for
+      tomorrow's schema drift. The cleaner answer was a generic <strong>XSD &rarr; Typed Spine
+      <code>EngExpr</code> Builder Generator</strong>.
+    </p>
+    <p>
+      Our first instinct was to write it quickly in Zig. Then we caught ourselves violating our own
+      zero-shadow principle: why write a normative code generator in unverified Zig when Spine can
+      express it directly and prove its invariants in Lean 4?
+    </p>
+    <p>
+      We deleted the handwritten Zig prototype and wrote the generator in pure Spine
+      (<code>tcb_xsd_to_spine.model</code>, compiled to Zig via <code>dtl-self --emit-zig</code>
+      under per-call arena allocation). Given a pinned XSD, it parses inline anonymous
+      <code>&lt;complexType&gt;</code> trees (XAF 3.2), named <code>&lt;choice&gt;</code> /
+      <code>&lt;simpleContent&gt;</code> types (ISO 20022 <code>pain.001</code>), and 39,799-line
+      multi-file <code>&lt;import&gt;</code> schemas (OASIS UBL 2.1), emitting typed Spine
+      functions directly inside checked <code>-- XSD-GEN-BEGIN ... -- XSD-GEN-END</code> regions of
+      each package's Engine IR:
+    </p>
+    <ul>
+      <li>Every <code>minOccurs &ge; 1</code> element in an XSD <code>&lt;sequence&gt;</code> becomes a mandatory <code>EngExpr</code> parameter in exact schema order — omitting <code>&lt;DbtrAgt&gt;</code> or <code>&lt;cac:TaxScheme&gt;</code> is now a Spine compile error.</li>
+      <li><code>fractionDigits &gt; 0</code> facets automatically wrap arguments in <code>BiRound</code>; short string facets (<code>1 &le; maxLength &le; 100</code>) automatically wrap in <code>BiLeft</code>; enums emit typed constants.</li>
+      <li>Lean 4.36.0 proves 8 strict theorems directly over the executing slot-selection and facet-wrapping code (mandatory inclusion, requiredness, rounding, no string truncation on non-strings, no truncation on long strings).</li>
+      <li><code>spine-probe normative</code> re-runs the generator on every check and fails if any committed builder region differs by a single byte from the pinned XSD.</li>
+    </ul>
+
+    <h2>Moving the Normative Verifier Itself into Lean-Proved Spine</h2>
+    <p>
+      Once the XSD generator lived in Spine + Lean, the same question applied to
+      <code>normative.zig</code> itself: why keep dossier parsing, static laws <code>NL1..NL5</code>,
+      scorecards, format normalizers, table parsers, and verdict gating in handwritten Zig?
+    </p>
+    <p>
+      We extracted all pure verification logic into <code>tcb_normative_verifier.model</code>,
+      shrinking <code>runtime/src/probe/normative.zig</code> to a thin OS/subprocess/<code>libpq</code>
+      host shell. Across <code>normative_claim_types.model</code> (6),
+      <code>tcb_xsd_to_spine.model</code> (8), and <code>tcb_normative_verifier.model</code> (24),
+      <strong>38 strict Lean 4.36.0 proofs</strong> now verify the executing grounding stack
+      itself — including:
+    </p>
+    <ul>
+      <li><strong>Scorecard conservation by structural induction:</strong> <code>realized + partial + out_of_scope + informative + unmapped == list_len provisions</code> — no clause can ever be dropped or double-counted.</li>
+      <li><strong>Strict-mode verdict soundness:</strong> under <code>--strict</code>, no failing oracle can ever return a non-blocking verdict, and a failing <code>must_pass</code> oracle always blocks.</li>
+      <li><strong>BWB clause-anchor safety:</strong> clause extraction exclusively targets <code>&lt;lid&gt;</code> or <code>&lt;artikel&gt;</code>, never <code>&lt;intref&gt;</code> cross-references.</li>
+      <li><strong>Binding-table tolerance &amp; statutory reference math:</strong> <code>0</code> eurocents allowed anywhere except the Belastingdienst <code>Lmax</code> top row (<code>&le; 1</code> cent), plus exact Lean proofs of the <em>WBRV</em>, <em>BW 7</em>, <em>AWR</em> art. 52, <em>GDPR</em>, and Belastingdienst §3/§4.3/§5/§7.3 worked vectors before PostgreSQL is ever queried.</li>
+    </ul>
+
+    <h2>Where the Grounded ERP Stands Today</h2>
+    <p>
+      To close every remaining <code>NormUnmapped</code> gap honestly, we replaced hardcoded payroll
+      rates with a single parameter-free, Lean-proved calculation engine backed by canonical
+      effective-dated parameter rows (<code>payroll_nl_tax_param_sets</code> and
+      <code>payroll_nl_bb_rate_bands</code>), migrated all three XML exporters onto the
+      XSD-generated builders, added <code>gl_statutory_archive_record</code> for <em>AWR</em> art.
+      52 lid 5, enforced <em>BW 7:626 lid 4</em> electronic payslip opt-in consent, and wired live
+      PostgreSQL oracles across our insurance and GDPR assurance engines.
+    </p>
+
+    <div class="facts-grid">
+      <div class="fact">
+        <div class="num">200,800</div>
+        <div class="lbl">Binding Belastingdienst eurocent cells exact (&euro;0.00 error)</div>
+      </div>
+      <div class="fact">
+        <div class="num">14,280</div>
+        <div class="lbl">Official XLSX &harr; DB cells verified across 420 profiles</div>
+      </div>
+      <div class="fact">
+        <div class="num">14 / 14</div>
+        <div class="lbl">Live PG / XSD / XLSX oracles passing under <code>--strict</code></div>
+      </div>
+      <div class="fact">
+        <div class="num">0</div>
+        <div class="lbl">Unmapped clauses across 10 pinned normative bundles</div>
+      </div>
+    </div>
+
+    <p>
+      One command — <code>spine-probe normative --strict</code> — now runs the entire external
+      correspondence suite in ~40 seconds with zero Python:
+    </p>
+    <ul>
+      <li><strong>24 / 24</strong> pinned public-domain artifacts verified by SHA-256 (+ 1 gitignored <code>NormLicensedLocal</code> lane).</li>
+      <li><strong>50 / 50</strong> verbatim clause quotes verified in normalized PDF, XLSX, BWB XML, EUR-Lex HTML, and XSD sources (tamper self-test refuted).</li>
+      <li><strong>200,800 / 200,800</strong> binding Belastingdienst eurocent cells verified live in PostgreSQL across 2025 &amp; 2026 <em>Wit</em> + <em>Groen</em> monthly tables, weekly (<code>F4=52</code>), Belgium and third-country residents (§8), and <em>herleiding AG</em> (§7), plus <strong>240 / 240</strong> <em>Tabel bijzondere beloningen</em> bands (§3), Table 13 <em>JGK</em> (§5), 52% <em>anoniementarief</em> (§4.3), Table 15 annual caps (§7.3), and live <em>BW 7:626 lid 4</em> CHECK enforcement.</li>
+      <li><strong>3 / 3</strong> live PostgreSQL XML exports validated against official XAF 3.2, ISO 20022 SEPA <code>pain.001.001.09</code>, and multi-file OASIS UBL 2.1 XSDs, with <strong>3 / 3</strong> generated builder regions byte-exact.</li>
+      <li>Live PostgreSQL statutory checks for <em>WBRV</em> art. 20–25 (including composite <em>pakketpolis</em> splits), <em>BW 7:941/958/960</em>, <em>AWR</em> art. 52 lid 5 (paper balance-sheet/P&amp;L carveout + transfer hash CHECKs), and <em>GDPR</em> Art. 17/30/33/35 assurance posture.</li>
+    </ul>
+
+    <div class="note">
+      <p>
+        <strong>What grounding does — and does not — claim.</strong> Open-textured legal clauses
+        like <em>GDPR</em> Art. 32 ("appropriate technical and organisational measures") or
+        <em>AWR</em> art. 52 lid 1 ("everything concerning the business") stay honestly marked
+        <code>NormPartial</code> because part of compliance always lives outside any software
+        boundary. The point of normative grounding is not pretending a theorem replaces legal
+        judgement; it is making silent drift between our models and published external truth
+        impossible to miss.
+      </p>
+    </div>
+
+    <p>
+      Internal formal verification gave us confidence that the server obeys its own rules.
+      Normative grounding gave us a mechanical mirror to check whether those rules still match the
+      world outside. Together — <code>&#x22A2;</code> and <code>&#x22A8;</code> — both halves are
+      now one command away.
+    </p>
+
+    <div class="post-nav">
+      <a href="02-from-twin-proofs-to-proving-the-running-server.html">&larr; Closing the Shadow-Model Gap</a>
+      <a href="index.html">All Posts</a>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="container-wide">
+    <span>Spine Language · <a href="https://spine-software.com">spine-software.com</a></span>
+    <span><a href="../llms.txt">llms.txt</a> · <a href="https://discord.gg/wAAx6GMj">Discord</a> · &copy; 2026 Spine</span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -19,7 +19,7 @@
    - **mCRL2 (`pbessolve`) + Spine SCC**: Modal mu-calculus deadlock/liveness/workflow proofs plus Emerson-Lei weak/strong fairness.
    - **libhighs**: PRISM-class probabilistic DTMC/MDP SLA verification over operational queues.
    - **Sorted Bigraphs**: Pure Lean-proved Spine topology verifier over live `DeployClaim` and sub-server enclaves.
-4. **Stage 3 (`spine-probe`)**: Live PostgreSQL DDL/RLS/trigger probes, multi-instance HTTP E2E, and executable scenarios.
+4. **Stage 3 (`spine-probe`)**: Live PostgreSQL DDL/RLS/trigger probes, multi-instance HTTP E2E, executable scenarios, and external normative grounding (`spine-probe normative --strict`: SHA-256-pinned statutes, tax tables, XLSX parameter annexes, and XSD schemas verified by Lean-proved Spine TCB kernels).
 
 ## Status & Ecosystem
 
@@ -37,6 +37,7 @@
   - Claims & Compositional Engine IR: https://spine-lang.org/articles/claims-and-engines.html
 - Where Spine Fits: https://spine-lang.org/use-cases/
 - Blog: https://spine-lang.org/blog/
+  - Closing the Correspondence Gap: Grounding Verified Models in the External World (December 14, 2026): https://spine-lang.org/blog/03-grounding-verified-models-in-the-external-world.html
   - Closing the Shadow-Model Gap: Proving the Running Server (December 13, 2026): https://spine-lang.org/blog/02-from-twin-proofs-to-proving-the-running-server.html
   - A Brief History of Spine (March 26, 2026): https://spine-lang.org/blog/01-a-brief-history-of-spine.html
 - AI Engineering with Spine: https://spine-lang.org/ai.html
