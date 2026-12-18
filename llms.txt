@@ -37,6 +37,7 @@
   - Claims & Compositional Engine IR: https://spine-lang.org/articles/claims-and-engines.html
 - Where Spine Fits: https://spine-lang.org/use-cases/
 - Blog: https://spine-lang.org/blog/
+  - Beyond First-Order Logic: The Twelve Formal Institutions Hiding Inside an ERP Claim Language (December 18, 2026): https://spine-lang.org/blog/04-twelve-institutions-hiding-in-an-erp-claim-language.html
   - Closing the Correspondence Gap: Grounding Verified Models in the External World (December 14, 2026): https://spine-lang.org/blog/03-grounding-verified-models-in-the-external-world.html
   - Closing the Shadow-Model Gap: Proving the Running Server (December 13, 2026): https://spine-lang.org/blog/02-from-twin-proofs-to-proving-the-running-server.html
   - A Brief History of Spine (March 26, 2026): https://spine-lang.org/blog/01-a-brief-history-of-spine.html

@@ -41,6 +41,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://spine-lang.org/blog/04-twelve-institutions-hiding-in-an-erp-claim-language.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://spine-lang.org/blog/03-grounding-verified-models-in-the-external-world.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

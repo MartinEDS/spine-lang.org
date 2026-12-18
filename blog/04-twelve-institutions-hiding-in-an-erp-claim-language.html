@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beyond First-Order Logic: The Twelve Formal Institutions Hiding Inside an ERP Claim Language — Spine Blog</title>
+  <meta name="description" content="Spine's claim language began in ORM2 and many-sorted first-order logic, then grew to 14 tiers and 232 constructors. Auditing every constructor against 55 branches of logic revealed 12 formal institutions, 16 legacy macros to quarantine, 4 real lifecycle bugs, and 79 new zero-shadow Lean 4 proofs.">
+  <link rel="canonical" href="https://spine-lang.org/blog/04-twelve-institutions-hiding-in-an-erp-claim-language.html">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="container-wide">
+    <a href="../index.html" class="logo"><img src="../img/spine-logo.svg" alt="" class="logo-img">Spine</a>
+    <nav>
+      <a href="../articles/index.html">Docs</a>
+      <a href="../use-cases/index.html">Where It Fits</a>
+      <a href="index.html" class="active">Blog</a>
+      <a href="../ai.html">AI Engineering</a>
+      <a href="../governance/index.html">Governance</a>
+      <a href="https://discord.gg/wAAx6GMj">Discord</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <article class="container">
+    <header>
+      <h1>Beyond First-Order Logic: The Twelve Formal Institutions Hiding Inside an ERP Claim Language</h1>
+      <div class="meta">December 18, 2026 · Architecture &amp; Formal Methods</div>
+      <p class="subtitle">Our claim language started in ORM2 and many-sorted first-order logic, then grew to 14 tiers and 232 constructors. When we audited the entire vocabulary against formal logic, it turned out not to be ad hoc at all — it was twelve distinct mathematical institutions wearing one trench coat.</p>
+    </header>
+
+    <p>
+      In <a href="02-from-twin-proofs-to-proving-the-running-server.html">Closing the Shadow-Model Gap</a>
+      we eliminated drift between specifications and executing binaries, and in
+      <a href="03-grounding-verified-models-in-the-external-world.html">Closing the Correspondence Gap</a>
+      we anchored internal proofs (<code>&#x22A2;</code>) against external tax tables, XSDs, and statutes
+      (<code>&#x22A8;</code>).
+    </p>
+
+    <p>
+      This week we stepped back and asked a more uncomfortable architectural question about our own
+      declarative layer. Spine's claim system started with <code>CNLClaim</code>, firmly rooted in
+      ORM2 and many-sorted first-order logic. Over time, solving real ERP problems across 119
+      packages added 13 more tiers — most visibly an 88-constructor <code>LoBClaim</code> type.
+      Even the name <code>LoBClaim</code> ("Line of Business") smelled pragmatic rather than formal.
+      Had our declarative core quietly drifted into an ad-hoc bag of domain keywords?
+    </p>
+
+    <h2>What an Empirical Census Actually Found</h2>
+    <p>
+      Instead of guessing, we ran a census across all <strong>14 claim/IR ADTs (232 constructors)</strong>
+      and all <strong>119 packages</strong>, and simultaneously audited Spine against all
+      <strong>55 logics</strong> in Wikipedia's <em>Outline of logic</em>. Two surprises jumped off
+      the page immediately:
+    </p>
+    <ol>
+      <li>
+        <strong><code>CNLClaim</code> had 21 unused spec-only constructors:</strong> only 9 of its
+        30 variants were live in packages, while concepts like <code>PartOfClaim</code>,
+        <code>SetComparisonClaim</code>, <code>RecordTypeRefinementClaim</code>, and
+        <code>EmitsEffectClaim</code> had been reinvented inside <code>LoBClaim</code> or dedicated
+        sibling tiers.
+      </li>
+      <li>
+        <strong><code>LoBClaim</code> was not mostly ad hoc — it was a geological deposit of formal
+        logics that classical many-sorted FOL cannot express natively.</strong> Our "delete test"
+        (Rule 8: delete a claim and see whether domain truth, storage speed, or presentation moves)
+        had cleanly separated <code>AccessPathClaim</code>, <code>UIClaim</code>,
+        <code>DesignClaim</code>, <code>AlgebraClaim</code>, and <code>EffectClaim</code>. Inside
+        <code>LoBClaim</code>, however, <em>every</em> business requirement passed the delete test
+        into the same ADT — whether its real semantics was categorical, temporal, security-lattice,
+        deontic, or resource-conservative.
+      </li>
+    </ol>
+
+    <h2>Twelve Formal Institutions — and One Quarantined Bucket</h2>
+    <p>
+      The right meta-formalism for a language like this is not squeezing everything back into
+      first-order logic. It is <strong>Goguen &amp; Burstall's Institution Theory</strong>: a
+      heterogeneous specification system where each logical concern lives in its own institution
+      with a closed AST and a fitting solver, linked across boundaries by explicit
+      <strong>institution comorphisms</strong> (coherence laws).
+    </p>
+    <p>
+      We formalized this directly in pure Spine in <code>claim_institutions.model</code> (with
+      <strong>17 zero-shadow Lean 4.36.0 proofs</strong>), registered the two previously unmodeled
+      tiers (<code>EngItem</code> and <code>NormativeClaim</code>) in
+      <code>runtime_claim_metamodel.model</code> so all <strong>14 tiers and 210 registered
+      constructors</strong> are exhaustively classified, and added two fail-closed metamodel laws:
+    </p>
+    <ul>
+      <li><strong><code>MM7</code> (exhaustive institution classification):</strong> zero catch-alls — adding any constructor without an admissible formal institution fails closed immediately.</li>
+      <li><strong><code>MM8</code> (legacy macro quarantine):</strong> the 16 pre-Engine-IR single-package commerce trigger macros (<code>RefundRuleLoB</code>, <code>PickPlanLoB</code>, <code>PromiseLoB</code>, <code>VariantsLoB</code>, <code>AllocationLoB</code>, etc. — all <code>solver="probe"</code>) are frozen inside <code>InstLegacyMacro</code> with explicit drain targets into <code>EngineIr</code> + <code>EffectTheory</code> + <code>AlgebraPure</code>. No new ad-hoc trigger macro can ever sneak into <code>LoBClaim</code>.</li>
+    </ul>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Institution</th>
+          <th>Ctors</th>
+          <th>Underlying Formalism</th>
+          <th>Verification Backends</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>sketch_allegory</code></td><td>29</td><td>Categorical Sketches (CQL), Many-Sorted FOL &amp; Allegories</td><td>Z3 + join-path / ring laws</td></tr>
+        <tr><td><code>temporal_lts</code></td><td>18</td><td>Dynamic/Temporal Action Logic, Typestate &amp; Modal &mu;-Calculus</td><td>mCRL2 + Z3 Spacer + Emerson-Lei</td></tr>
+        <tr><td><code>ifc_auth</code></td><td>16</td><td>Denning Information-Flow Control Lattice &amp; ABLP Auth Logic</td><td>Z3 2-trace non-interference + laws</td></tr>
+        <tr><td><code>deontic_normative</code></td><td>12</td><td>Defeasible Deontic Logic &amp; External Grounding (<code>&#x22A8;</code>)</td><td>Lean 4 + normative oracles + laws</td></tr>
+        <tr><td><code>algebra_pure</code></td><td>25</td><td>Universal Algebra, Categorical Optics &amp; Fibrations</td><td>Lean 4.36.0 zero-shadow</td></tr>
+        <tr><td><code>effect_theory</code></td><td>17</td><td>Plotkin-Power Algebraic Effects &amp; Mode Handlers</td><td>Lean 4 + <code>EL1..EL8</code></td></tr>
+        <tr><td><code>engine_ir</code></td><td>7</td><td>Closed 3-Layer Relational Algebra &amp; Guarded-Command IR</td><td>Lean 4 DML legality + <code>ENG1..ENG11</code></td></tr>
+        <tr><td><code>query_optics</code></td><td>45</td><td>Semiring Query/OLAP Comprehensions &amp; Bidirectional Optics</td><td>Z3 contrast + UI/guidance laws</td></tr>
+        <tr><td><code>bigraph_topo</code></td><td>12</td><td>Milner Sorted Bigraphs &amp; Reactive Systems</td><td>Lean-proved bigraph verifier</td></tr>
+        <tr><td><code>quant_opt_prob</code></td><td>6</td><td>LP/MILP Optimization &amp; Proper-Scoring Probabilistic Logic</td><td><code>libhighs</code> + Sound IVI</td></tr>
+        <tr><td><code>physical_refinement</code></td><td>1</td><td>Observational-Equivalence Cost Refinement (<code>AccessPathClaim</code>)</td><td>Volatility lattice + lane separability</td></tr>
+        <tr><td><code>falsification_trace</code></td><td>6</td><td>Observational Conformance Traces &amp; Negative Refutations</td><td><code>spine-probe scenarios</code></td></tr>
+        <tr><td><code>legacy_macro</code> <em>(quarantined)</em></td><td>16</td><td>Frozen pre-Engine-IR commerce trigger templates</td><td>Probe-only; drain target recorded</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Closing the Real Logic Gaps: Phases L1–L5 &amp; L6-a</h2>
+    <p>
+      Auditing our stack against all 55 branches of logic also showed where real ERP failure modes
+      were still handled informally. Classical FOL/Z3 + Lean + mCRL2 already covered 18 logics
+      (plus 8 subsumed classical umbrellas), but six practical non-classical logics were either
+      partial or missing. We implemented all five Tier-1 roadmap phases plus our first Separation
+      Logic slice — <strong>13 pure-Spine <code>.model</code> modules, zero handwritten Zig, zero
+      Python, and 79 new zero-shadow Lean 4.36.0 theorems</strong>:
+    </p>
+
+    <ol>
+      <li>
+        <strong>Phase L1 — Defeasible &amp; Deontic Conflict Logic (<code>defeasible_deontic_{algebra,logic}.model</code>, 10 Lean proofs):</strong>
+        Unifies override priority across <code>RetentionBasisLoB</code> vs. <code>RetentionLimitLoB</code>,
+        <code>DefaultLookupLoB</code> specificity, and <code>PolicyGateLoB</code>. Checks superiority-graph
+        acyclicity, proves stratified deterministic resolution, fails closed on unranked
+        <code>O(p) &and; F(p)</code> contradictions, validates Contrary-to-Duty (CTD) remedy bindings,
+        and catches vacuous policy triggers outside <code>LifecycleLoB</code> states.
+      </li>
+      <li>
+        <strong>Phase L2 — Explicit Free Logic <code>E!(col)</code> &amp; SQL 3VL Safety (<code>free_logic_{algebra,pred_laws}.model</code>, 10 Lean proofs):</strong>
+        Formalizes PostgreSQL's infamous <code>CHECK UNKNOWN</code> trap (where <code>NULL</code>
+        makes a <code>CHECK</code> predicate pass vacuously), proves <code>IS NOT DISTINCT FROM</code>
+        and <code>E!(a) &and; E!(b)</code> elimination of <code>SUnknown</code>, proves
+        <code>NOT IN (..., NULL)</code> can never return <code>STrue</code>, blocks
+        <code>= NULL</code> / <code>&lt;&gt; NULL</code> / <code>NOT IN (..., NULL)</code> statically
+        (Law 47), and emits live Z3 <code>(value, exists)</code> bypass witnesses (<code>sat</code>).
+      </li>
+      <li>
+        <strong>Phase L3 — End-to-End Belnap <code>B4</code> Paraconsistency (<code>paraconsistent_b4_{algebra,engine}.model</code>, 8 Lean proofs):</strong>
+        Wires Belnap's 4-valued lattice (<code>EvNeither</code>, <code>EvTrueOnly</code>,
+        <code>EvFalseOnly</code>, <code>EvConflict</code>) into order-independent multi-source
+        reconciliation (OCR vs. Peppol/EDI vs. bank feeds), automatically routes
+        <code>EvConflict</code> into local <code>ObligationLoB</code> review items without
+        exploding sibling clean facts, and compiles a closed Layer-A <code>EngPureFn</code>
+        (<code>spine_b4_merge</code>) to <code>IMMUTABLE</code> PostgreSQL SQL.
+      </li>
+      <li>
+        <strong>Phase L4 — Epistemic Non-Deducibility &amp; AGM Belief Revision (<code>epistemic_agm_{algebra,logic}.model</code>, 10 Lean proofs):</strong>
+        Proves all AGM postulates (consistency, authorized success, entrenchment protection, vacuity,
+        contraction, idempotence) over Spine's 6-tier entrenchment ladder
+        (<code>EntVerifiedStatutory &gt; EntLedgerFact &gt; EntHumanAttested &gt; EntEdiSource &gt; EntOcrExtraction &gt; EntAiProposal</code>),
+        checks informed human approvals (Law 48: approvers must be able to read non-secret decision
+        fields), and emits Z3 2-trace observational non-deducibility proofs (<code>unsat</code>).
+      </li>
+      <li>
+        <strong>Phase L5 + L6-a — Metric Temporal Logic Deadlines &amp; Separation Logic Frame Rule (<code>mtl_sep_algebra.model</code>, <code>mtl_deadline_logic.model</code>, <code>separation_footprint_logic.model</code>, 10 Lean proofs):</strong>
+        Computes exact capped exponential retry bounds over <code>WorkQueueLoB</code> and emits
+        integer-clock Z3 Spacer HORN (<code>sat</code> for safe SLAs) and BMC deadline-miss traces
+        (<code>sat</code> with counterexample model). On the concurrency side, automatically inspects
+        <code>lob_engine_ir.inferEngineEffects</code> using Bernstein / Separation-Logic footprint
+        disjointness (<code>W(A) &cap; W(B) = &empty; &and; W(A) &cap; R(B) = &empty; &and; R(A) &cap; W(B) = &empty;</code>)
+        to certify commuting pairs directly — certifying <strong>294/378</strong> pairs in
+        <code>general_ledger</code>, <strong>17/21</strong> in <code>sales</code>, and
+        <strong>105/105</strong> in <code>ehs</code> without manual annotations.
+      </li>
+      <li>
+        <strong>Stage-0 GADT Institution Builders (<code>typed_institution_builders.model</code> + <code>institution_policy_algebra.model</code>, 6 Lean proofs):</strong>
+        Makes cross-institution errors compile-time type errors in <code>dtl-self check</code>:
+        inductive <code>FkPath from to</code> rejects mismatched join-path endpoints,
+        <code>RefToken e e</code> rejects heterogeneous ring claims, and
+        <code>MayDisclose PublicField</code> makes <code>SecretField</code> leakage into
+        <code>MeasureLoB</code> impossible to compile.
+      </li>
+    </ol>
+
+    <div class="code-block">
+      <div class="code-label"><span>typed_institution_builders.model</span><span>Stage-0 GADT enforcement across Sketch/Allegory &amp; Denning IFC</span></div>
+<pre><code>inductive FkPath from to where
+  | FkStep : RefToken from to -&gt; FkPath from to
+  | FkCons : RefToken from mid -&gt; FkPath mid to -&gt; FkPath from to
+
+-- Both paths MUST share source `a` and target `z` at Stage 0!
+function typedJoinPath : FkPath a z -&gt; FkPath a z -&gt; JoinPathRelKind -&gt; LoBClaim
+
+-- Inhabited ONLY for PublicField: SecretField in MeasureLoB is a compile error!
+data MayDisclose s where
+  DisclosePublic : MayDisclose PublicField
+
+function typedSafeMeasure : MayDisclose s -&gt; FieldRef e s k -&gt; Symbol
+  -&gt; MeasureAggKind -&gt; MeasurePolarity -&gt; MeasureOp -&gt; LoBClaim</code></pre>
+    </div>
+
+    <h2>Wiring Claims to Our Existing Solvers Caught Four Real Bugs Immediately</h2>
+    <p>
+      We also wired <code>claim_temporal_bridge.model</code> directly from live
+      <code>List LoBClaim</code> into our Lean-proved Emerson-Lei SCC fairness checker and TLA+
+      symbolic transition verifier (emitting live Z3 Spacer HORN, k-induction, and stuttering
+      refinement SMT-LIB2), and enforced function volatility purity
+      (<code>VolImmutable &lt; VolStable &lt; VolVolatile</code>, 8 Lean proofs) across
+      <code>AccessPathClaim</code> and <code>InvariantLoB</code>.
+    </p>
+    <p>
+      The very first sweep across all 119 packages caught four real gaps in shipped ERP schemas:
+    </p>
+    <ul>
+      <li><strong>2 missing control-loop exits (Law 42):</strong> <code>product_catalog.product_market_readiness</code> and <code>warehouse.hazmat_tonnage_ledger</code> combined statutory <code>RecordClassLoB</code> with cyclic <code>LifecycleLoB</code> transitions without declaring live <code>ExitStateLoB</code> states.</li>
+      <li><strong>2 terminal-state deadlocks (Emerson-Lei fairness):</strong> <code>hrm.employee_work_permit</code> and <code>purchase.supplier_wka_certificate</code> declared <code>ExitStateLoB</code> on <code>revoked</code> but omitted terminal state <code>expired</code>, producing concrete deadlock witnesses <code>active -&gt; expired</code>.</li>
+    </ul>
+
+    <div class="facts-grid">
+      <div class="fact">
+        <div class="num">14 / 210</div>
+        <div class="lbl">Claim/IR tiers &amp; constructors classified across 12+1 institutions (<code>MM1..MM8</code>)</div>
+      </div>
+      <div class="fact">
+        <div class="num">79</div>
+        <div class="lbl">New zero-shadow Lean 4.36.0 kernel theorems (<code>--verify-policy strict</code>, 0 <code>sorry</code>)</div>
+      </div>
+      <div class="fact">
+        <div class="num">343 / 343</div>
+        <div class="lbl">Live package lifecycles proved fair &amp; deadlock-free across 119 packages</div>
+      </div>
+      <div class="fact">
+        <div class="num">25 / 55</div>
+        <div class="lbl">Logics now live &amp; verified (+7 from baseline, plus 8 subsumed umbrellas)</div>
+      </div>
+    </div>
+
+    <div class="note">
+      <p>
+        <strong>Explicit non-goals matter as much as coverage.</strong> Auditing 55 logics does
+        not mean trying to collect all 55. We deliberately exclude quantum logic (dropping
+        distributivity breaks relational/SMT reasoning), infinitary logic (finite fixpoints and
+        induction suffice), fuzzy logic (continuous truth degrees undermine crisp statutory/tax
+        law), and undecidable full relevance logic <code>R</code>/<code>E</code> (taking only
+        vacuous-antecedent detection alongside Belnap <code>B4</code>).
+      </p>
+    </div>
+
+    <p>
+      Everything landed on <code>master</code> with <strong>63/63 static enforcement gates</strong>,
+      <strong>58/58 <code>dtl check-laws</code> self-tests</strong>, <strong>119/119 scenario and
+      diagram checks</strong>, and zero new Python or handwritten Zig — and is already running live
+      on both our local and remote Spine servers. What looked like an ad-hoc ERP vocabulary turned
+      out to be a remarkably coherent heterogeneous institution architecture once we made the
+      boundaries explicit.
+    </p>
+
+    <div class="post-nav">
+      <a href="03-grounding-verified-models-in-the-external-world.html">&larr; Closing the Correspondence Gap</a>
+      <a href="index.html">All Posts</a>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="container-wide">
+    <span>Spine Language · <a href="https://spine-software.com">spine-software.com</a></span>
+    <span><a href="../llms.txt">llms.txt</a> · <a href="https://discord.gg/wAAx6GMj">Discord</a> · &copy; 2026 Spine</span>
+  </div>
+</footer>
+
+</body>
+</html>
